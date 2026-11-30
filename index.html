@@ -24,6 +24,34 @@
     <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Learning Gate — Python · Redis · Kubernetes · CI/CD · PMP Mastery</title>
+    <script>
+      (function () {
+        var search = window.location.search || '';
+        if (search.indexOf('full=1') !== -1) return;
+        if (search.indexOf('lite=1') !== -1) {
+          window.location.replace('/lite.html');
+          return;
+        }
+        var needLite = false;
+        try {
+          new Function('return ({})?.a ?? 1');
+        } catch (e) {
+          needLite = true;
+        }
+        if (!needLite && typeof ResizeObserver === 'undefined') {
+          needLite = true;
+        }
+        if (
+          !needLite &&
+          !(window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('color', 'oklch(0.5 0.1 180)'))
+        ) {
+          needLite = true;
+        }
+        if (needLite) {
+          window.location.replace('/lite.html');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

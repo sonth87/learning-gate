@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Learning Gate Lite" />
+  <title>Learning Gate Lite — iOS 12 Compatible</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background-color: #0f172a;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+    body.light {
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+
+    /* Layout shell */
+    .app-shell {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 52px;
+      min-height: 52px;
+      background-color: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 30;
+    }
+    body.light .topbar {
+      background-color: #ffffff;
+      border-bottom-color: #cbd5e1;
+    }
+    .topbar-left, .topbar-right {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      color: #34d399;
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+    body.light .brand {
+      color: #059669;
+    }
+    .btn {
+      display: inline-block;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background-color: #334155;
+      color: #f1f5f9;
+      cursor: pointer;
+      text-decoration: none;
+      margin-right: 6px;
+      line-height: 1.3;
+    }
+    .btn:last-child {
+      margin-right: 0;
+    }
+    body.light .btn {
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+    .btn-primary {
+      background-color: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+    body.light .btn-primary {
+      background-color: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    .select-course {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 14px;
+      font-weight: 600;
+      max-width: 175px;
+    }
+    body.light .select-course {
+      background-color: #ffffff;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    /* Tabs bar */
+    .tabbar {
+      height: 44px;
+      min-height: 44px;
+      background-color: #162032;
+      border-bottom: 1px solid #334155;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 0 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.light .tabbar {
+      background-color: #f1f5f9;
+      border-bottom-color: #cbd5e1;
+    }
+    .tab-btn {
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      margin-right: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    body.light .tab-btn {
+      color: #475569;
+    }
+    .tab-btn.active {
+      background-color: #059669;
+      color: #ffffff;
+    }
+
+    /* Main split area */
+    .workspace {
+      -webkit-flex: 1;
+      flex: 1;
+      display: -webkit-flex;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 290px;
+      min-width: 290px;
+      background-color: #111827;
+      border-right: 1px solid #334155;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px;
+    }
+    body.light .sidebar {
+      background-color: #f8fafc;
+      border-right-color: #cbd5e1;
+    }
+    .level-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #34d399;
+      margin: 14px 6px 6px 6px;
+    }
+    body.light .level-heading {
+      color: #059669;
+    }
+    .mod-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    body.light .mod-item {
+      color: #334155;
+    }
+    .mod-item.active {
+      background-color: #1e293b;
+      border-color: #10b981;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    body.light .mod-item.active {
+      background-color: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .mod-done {
+      color: #10b981;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* Content pane */
+    .content-pane {
+      -webkit-flex: 1;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 20px 60px 20px;
+      min-width: 0;
+    }
+    .content-inner {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Responsive drawer for narrow/portrait iPad */
+    .menu-toggle {
+      display: none;
+    }
+    @media (max-width: 860px) {
+      .menu-toggle {
+        display: inline-block;
+      }
+      .sidebar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 25;
+        display: none;
+        box-shadow: 4px 0 18px rgba(0, 0, 0, 0.45);
+      }
+      .sidebar.open {
+        display: block;
+      }
+    }
+
+    /* Lesson typography */
+    .lesson-header {
+      border-bottom: 1px solid #334155;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    body.light .lesson-header {
+      border-bottom-color: #cbd5e1;
+    }
+    .lesson-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      line-height: 1.3;
+    }
+    .lesson-summary {
+      font-size: 14px;
+      color: #94a3b8;
+      margin: 0 0 10px 0;
+    }
+    body.light .lesson-summary {
+      color: #475569;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      margin: 0 5px 5px 0;
+    }
+    body.light .tag {
+      background-color: #e2e8f0;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    .md-body h1 { font-size: 20px; margin: 22px 0 10px 0; color: #34d399; }
+    .md-body h2 { font-size: 18px; margin: 20px 0 8px 0; color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 4px; }
+    .md-body h3 { font-size: 16px; margin: 16px 0 6px 0; color: #f8fafc; }
+    body.light .md-body h1 { color: #059669; }
+    body.light .md-body h2 { color: #0284c7; border-bottom-color: #e2e8f0; }
+    body.light .md-body h3 { color: #0f172a; }
+    .md-body p { margin: 0 0 12px 0; }
+    .md-body ul, .md-body ol { margin: 0 0 14px 0; padding-left: 22px; }
+    .md-body li { margin-bottom: 6px; }
+    .md-body code {
+      font-family: Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      background-color: #1e293b;
+      color: #fbbf24;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    body.light .md-body code {
+      background-color: #e2e8f0;
+      color: #b45309;
+    }
+    .md-body pre {
+      background-color: #020617;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 12px 0;
+    }
+    body.light .md-body pre {
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+    .md-body pre code {
+      background: transparent;
+      color: #e2e8f0;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .callout {
+      border-left: 4px solid #38bdf8;
+      background-color: #1e293b;
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+    }
+    body.light .callout {
+      background-color: #e0f2fe;
+      color: #0f172a;
+    }
+    .callout.warn { border-left-color: #f59e0b; }
+    body.light .callout.warn { background-color: #fef3c7; }
+    .callout.tip { border-left-color: #10b981; }
+    body.light .callout.tip { background-color: #d1fae5; }
+    .visual-box {
+      border: 1px dashed #475569;
+      background-color: #162032;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    body.light .visual-box {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .mark-hl {
+      background-color: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    body.light .mark-hl {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    .badge-inline {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+    table.md-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 13px;
+      display: block;
+      overflow-x: auto;
+    }
+    table.md-table th, table.md-table td {
+      border: 1px solid #334155;
+      padding: 7px 10px;
+      text-align: left;
+    }
+    body.light table.md-table th, body.light table.md-table td {
+      border-color: #cbd5e1;
+    }
+    table.md-table th {
+      background-color: #1e293b;
+      font-weight: 700;
+    }
+    body.light table.md-table th {
+      background-color: #e2e8f0;
+    }
+
+    .lesson-footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+    }
+    body.light .lesson-footer {
+      border-top-color: #cbd5e1;
+    }
+
+    /* Flashcards */
+    .card-box {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      min-height: 220px;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    body.light .card-box {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .card-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #34d399;
+      margin-bottom: 10px;
+    }
+    .card-text {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .card-sub {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    body.light .card-sub {
+      color: #475569;
+    }
+
+    /* Quiz */
+    .quiz-card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    body.light .quiz-card {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .quiz-choice {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    body.light .quiz-choice {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .quiz-choice.correct {
+      background-color: #064e3b;
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
+    .quiz-choice.wrong {
+      background-color: #7f1d1d;
+      border-color: #ef4444;
+      color: #fef2f2;
+    }
+    body.light .quiz-choice.correct {
+      background-color: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+    }
+    body.light .quiz-choice.wrong {
+      background-color: #fee2e2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+
+    /* Glossary */
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background-color: #1e293b;
+      color: #f8fafc;
+      margin-bottom: 14px;
+    }
+    body.light .search-input {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .gloss-item {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    body.light .gloss-item {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .muted {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    body.light .muted {
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-menu" class="btn menu-toggle" type="button">Danh sách</button>
+        <span class="brand">Learning Gate Lite</span>
+        <select id="course-select" class="select-course"></select>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-theme" class="btn" type="button">Sáng/Tối</button>
+        <a href="/?full=1" class="btn">Bản đầy đủ</a>
+      </div>
+    </div>
+
+    <div class="tabbar">
+      <button class="tab-btn active" data-tab="lesson" type="button">Bài học</button>
+      <button class="tab-btn" data-tab="cards" type="button">Flashcards</button>
+      <button class="tab-btn" data-tab="quiz" type="button">Quiz</button>
+      <button class="tab-btn" data-tab="glossary" type="button">Từ điển</button>
+    </div>
+
+    <div class="workspace">
+      <div id="sidebar" class="sidebar"></div>
+      <div id="content-pane" class="content-pane">
+        <div id="content-inner" class="content-inner">
+          <p class="muted">Đang tải dữ liệu...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_DONE = 'lg_lite_done_v1';
+      var STORAGE_THEME = 'lg_lite_theme_v1';
+      var STORAGE_COURSE = 'lg_lite_course_v1';
+
+      var state = {
+        manifest: null,
+        courseId: 'python',
+        courseData: null,
+        moduleIndex: 0,
+        tab: 'lesson',
+        cardIndex: 0,
+        cardFlipped: false,
+        quizAnswers: {},
+        glossary: null,
+        glossaryQuery: '',
+        doneMap: {}
+      };
+
+      try {
+        var savedDone = localStorage.getItem(STORAGE_DONE);
+        if (savedDone) state.doneMap = JSON.parse(savedDone) || {};
+        var savedTheme = localStorage.getItem(STORAGE_THEME);
+        if (savedTheme === 'light') document.body.className = 'light';
+        var savedCourse = localStorage.getItem(STORAGE_COURSE);
+        if (savedCourse) state.courseId = savedCourse;
+      } catch (e) {}
+
+      var elSelect = document.getElementById('course-select');
+      var elSidebar = document.getElementById('sidebar');
+      var elContent = document.getElementById('content-inner');
+      var elContentPane = document.getElementById('content-pane');
+      var elBtnMenu = document.getElementById('btn-menu');
+      var elBtnTheme = document.getElementById('btn-theme');
+
+      function fetchJson(url, cb) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                cb(null, JSON.parse(xhr.responseText));
+              } catch (err) {
+                cb(err);
+              }
+            } else {
+              cb(new Error('HTTP ' + xhr.status));
+            }
+          }
+        };
+        xhr.send();
+      }
+
+      function escHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatInline(text) {
+        var s = escHtml(text);
+        s = s.replace(/\[!badge:[^:\]]+:([^\]]+)\]/g, '<span class="badge-inline">$1</span>');
+        s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+        s = s.replace(/==([^=]+)==/g, '<span class="mark-hl">$1</span>');
+        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        return s;
+      }
+
+      function renderMarkdown(md) {
+        if (!md) return '<p class="muted">Không có nội dung.</p>';
+        var lines = String(md).replace(/\r\n/g, '\n').split('\n');
+        var html = [];
+        var i = 0;
+
+        while (i < lines.length) {
+          var line = lines[i];
+
+          // Code or visual block
+          if (line.indexOf('```') === 0) {
+            var lang = line.slice(3).trim();
+            var block = [];
+            i++;
+            while (i < lines.length && lines[i].indexOf('```') !== 0) {
+              block.push(lines[i]);
+              i++;
+            }
+            i++;
+            if (lang === 'visual') {
+              var titleMatch = block.join('\n').match(/title:\s*"([^"]+)"/);
+              var subMatch = block.join('\n').match(/subtitle:\s*"([^"]+)"/);
+              var vTitle = titleMatch ? titleMatch[1] : 'Sơ đồ minh họa';
+              var vSub = subMatch ? subMatch[1] : '';
+              html.push(
+                '<div class="visual-box"><strong>[Sơ đồ] ' +
+                  escHtml(vTitle) +
+                  '</strong>' +
+                  (vSub ? '<div class="muted">' + escHtml(vSub) + '</div>' : '') +
+                  '</div>'
+              );
+            } else {
+              html.push('<pre><code>' + escHtml(block.join('\n')) + '</code></pre>');
+            }
+            continue;
+          }
+
+          // Headings
+          if (line.indexOf('### ') === 0) {
+            html.push('<h3>' + formatInline(line.slice(4)) + '</h3>');
+            i++;
+            continue;
+          }
+          if (line.indexOf('## ') === 0) {
+            html.push('<h2>' + formatInline(line.slice(3)) + '</h2>');
+            i++;
+            continue;
+          }
+          if (line.indexOf('# ') === 0) {
+            html.push('<h1>' + formatInline(line.slice(2)) + '</h1>');
+            i++;
+            continue;
+          }
+
+          // Blockquote / Callout
+          if (line.indexOf('> ') === 0 || line === '>') {
+            var bq = [];
+            while (i < lines.length && (lines[i].indexOf('> ') === 0 || lines[i] === '>')) {
+              bq.push(lines[i].replace(/^>\s?/, ''));
+              i++;
+            }
+            var joined = bq.join('\n');
+            var cls = 'callout';
+            if (joined.indexOf('[!WARNING]') >= 0 || joined.indexOf('[!CAUTION]') >= 0) cls += ' warn';
+            else if (joined.indexOf('[!TIP]') >= 0 || joined.indexOf('[!REMEMBER]') >= 0) cls += ' tip';
+            joined = joined.replace(/\[!(NOTE|TIP|WARNING|REMEMBER|CAUTION)\]\s*/g, '');
+            html.push('<div class="' + cls + '">' + formatInline(joined).replace(/\n/g, '<br/>') + '</div>');
+            continue;
+          }
+
+          // Table
+          if (line.indexOf('|') === 0 && i + 1 < lines.length && lines[i + 1].indexOf('|') === 0 && lines[i + 1].indexOf('---') >= 0) {
+            var headerCells = line.split('|').slice(1, -1);
+            var tHtml = '<table class="md-table"><thead><tr>';
+            for (var h = 0; h < headerCells.length; h++) {
+              tHtml += '<th>' + formatInline(headerCells[h].trim()) + '</th>';
+            }
+            tHtml += '</tr></thead><tbody>';
+            i += 2;
+            while (i < lines.length && lines[i].indexOf('|') === 0) {
+              var rowCells = lines[i].split('|').slice(1, -1);
+              tHtml += '<tr>';
+              for (var c = 0; c < rowCells.length; c++) {
+                tHtml += '<td>' + formatInline(rowCells[c].trim()) + '</td>';
+              }
+              tHtml += '</tr>';
+              i++;
+            }
+            tHtml += '</tbody></table>';
+            html.push(tHtml);
+            continue;
+          }
+
+          // Unordered list
+          if (/^\s*[-*]\s+/.test(line)) {
+            html.push('<ul>');
+            while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+              var itemText = lines[i].replace(/^\s*[-*]\s+(\[.\]\s*)?/, '');
+              html.push('<li>' + formatInline(itemText) + '</li>');
+              i++;
+            }
+            html.push('</ul>');
+            continue;
+          }
+
+          // Ordered list
+          if (/^\s*\d+\.\s+/.test(line)) {
+            html.push('<ol>');
+            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+              var oText = lines[i].replace(/^\s*\d+\.\s+/, '');
+              html.push('<li>' + formatInline(oText) + '</li>');
+              i++;
+            }
+            html.push('</ol>');
+            continue;
+          }
+
+          if (line.trim() === '') {
+            i++;
+            continue;
+          }
+
+          // Paragraph
+          var para = [];
+          while (
+            i < lines.length &&
+            lines[i].trim() !== '' &&
+            lines[i].indexOf('#') !== 0 &&
+            lines[i].indexOf('```') !== 0 &&
+            lines[i].indexOf('>') !== 0 &&
+            !/^\s*[-*]\s+/.test(lines[i]) &&
+            !/^\s*\d+\.\s+/.test(lines[i])
+          ) {
+            para.push(lines[i]);
+            i++;
+          }
+          html.push('<p>' + formatInline(para.join(' ')) + '</p>');
+        }
+
+        return html.join('');
+      }
+
+      function saveDone() {
+        try {
+          localStorage.setItem(STORAGE_DONE, JSON.stringify(state.doneMap));
+        } catch (e) {}
+      }
+
+      function renderSidebar() {
+        if (!state.courseData) {
+          elSidebar.innerHTML = '';
+          return;
+        }
+        var mods = state.courseData.modules || [];
+        var levels = state.courseData.levels || {};
+        var html = [];
+        var lastLevel = null;
+
+        for (var i = 0; i < mods.length; i++) {
+          var m = mods[i];
+          var lv = String(m.level !== undefined ? m.level : 0);
+          if (lv !== lastLevel) {
+            lastLevel = lv;
+            html.push('<div class="level-heading">' + escHtml(levels[lv] || ('Level ' + lv)) + '</div>');
+          }
+          var key = state.courseId + ':' + m.id;
+          var isDone = !!state.doneMap[key];
+          var cls = 'mod-item' + (i === state.moduleIndex ? ' active' : '');
+          html.push(
+            '<button class="' + cls + '" data-mod-idx="' + i + '" type="button">' +
+              (isDone ? '<span class="mod-done">✓</span>' : '') +
+              escHtml((m.id ? m.id + ' · ' : '') + m.title) +
+            '</button>'
+          );
+        }
+        elSidebar.innerHTML = html.join('');
+
+        var buttons = elSidebar.querySelectorAll('.mod-item');
+        for (var b = 0; b < buttons.length; b++) {
+          buttons[b].onclick = function () {
+            state.moduleIndex = parseInt(this.getAttribute('data-mod-idx'), 10) || 0;
+            state.cardIndex = 0;
+            state.cardFlipped = false;
+            state.quizAnswers = {};
+            elSidebar.className = 'sidebar';
+            renderSidebar();
+            renderContent();
+            elContentPane.scrollTop = 0;
+          };
+        }
+      }
+
+      function getCurrentModule() {
+        if (!state.courseData || !state.courseData.modules) return null;
+        return state.courseData.modules[state.moduleIndex] || state.courseData.modules[0] || null;
+      }
+
+      function renderLessonTab(mod) {
+        var key = state.courseId + ':' + mod.id;
+        var isDone = !!state.doneMap[key];
+        var tagsHtml = '';
+        if (mod.tags && mod.tags.length) {
+          for (var t = 0; t < mod.tags.length; t++) {
+            tagsHtml += '<span class="tag">' + escHtml(mod.tags[t]) + '</span>';
+          }
+        }
+        var html =
+          '<div class="lesson-header">' +
+            '<h1 class="lesson-title">' + escHtml(mod.title) + '</h1>' +
+            (mod.summary ? '<p class="lesson-summary">' + escHtml(mod.summary) + '</p>' : '') +
+            '<div>' + tagsHtml + '</div>' +
+          '</div>' +
+          '<div class="md-body">' + renderMarkdown(mod.lesson) + '</div>' +
+          '<div class="lesson-footer">' +
+            '<div>' +
+              '<button id="btn-prev-mod" class="btn" type="button">← Bài trước</button>' +
+              '<button id="btn-next-mod" class="btn" type="button">Bài tiếp →</button>' +
+            '</div>' +
+            '<button id="btn-mark-done" class="btn ' + (isDone ? 'btn-primary' : '') + '" type="button">' +
+              (isDone ? '✓ Đã hoàn thành' : 'Đánh dấu đã học') +
+            '</button>' +
+          '</div>';
+
+        elContent.innerHTML = html;
+
+        document.getElementById('btn-prev-mod').onclick = function () {
+          if (state.moduleIndex > 0) {
+            state.moduleIndex--;
+            renderSidebar();
+            renderContent();
+            elContentPane.scrollTop = 0;
+          }
+        };
+        document.getElementById('btn-next-mod').onclick = function () {
+          if (state.courseData && state.moduleIndex < state.courseData.modules.length - 1) {
+            state.moduleIndex++;
+            renderSidebar();
+            renderContent();
+            elContentPane.scrollTop = 0;
+          }
+        };
+        document.getElementById('btn-mark-done').onclick = function () {
+          state.doneMap[key] = !state.doneMap[key];
+          saveDone();
+          renderSidebar();
+          renderLessonTab(mod);
+        };
+      }
+
+      function collectCards(mod) {
+        if (mod && mod.cards && mod.cards.length > 0) return mod.cards;
+        var all = [];
+        var mods = state.courseData ? state.courseData.modules : [];
+        for (var i = 0; i < mods.length; i++) {
+          if (mods[i].cards) {
+            for (var j = 0; j < mods[i].cards.length; j++) {
+              all.push(mods[i].cards[j]);
+            }
+          }
+        }
+        return all;
+      }
+
+      function renderCardsTab(mod) {
+        var cards = collectCards(mod);
+        if (!cards.length) {
+          elContent.innerHTML = '<p class="muted">Khóa học này chưa có Flashcard.</p>';
+          return;
+        }
+        if (state.cardIndex >= cards.length) state.cardIndex = 0;
+        var card = cards[state.cardIndex];
+
+        var bodyHtml = state.cardFlipped
+          ? '<div class="card-label">Đáp án (' + (state.cardIndex + 1) + '/' + cards.length + ')</div>' +
+            '<div class="card-text">' + formatInline(card.back) + '</div>' +
+            (card.extra ? '<div class="card-sub">' + formatInline(card.extra) + '</div>' : '') +
+            (card.code ? '<div class="md-body"><pre><code>' + escHtml(card.code) + '</code></pre></div>' : '')
+          : '<div class="card-label">Câu hỏi (' + (state.cardIndex + 1) + '/' + cards.length + ') — Chạm để lật</div>' +
+            '<div class="card-text">' + formatInline(card.front) + '</div>' +
+            (card.hint ? '<div class="card-sub">Gợi ý: ' + formatInline(card.hint) + '</div>' : '');
+
+        elContent.innerHTML =
+          '<div id="flashcard-box" class="card-box">' + bodyHtml + '</div>' +
+          '<div>' +
+            '<button id="btn-card-prev" class="btn" type="button">← Thẻ trước</button>' +
+            '<button id="btn-card-flip" class="btn btn-primary" type="button">Lật thẻ</button>' +
+            '<button id="btn-card-next" class="btn" type="button">Thẻ tiếp →</button>' +
+          '</div>';
+
+        document.getElementById('flashcard-box').onclick = function () {
+          state.cardFlipped = !state.cardFlipped;
+          renderCardsTab(mod);
+        };
+        document.getElementById('btn-card-flip').onclick = function () {
+          state.cardFlipped = !state.cardFlipped;
+          renderCardsTab(mod);
+        };
+        document.getElementById('btn-card-prev').onclick = function () {
+          state.cardIndex = state.cardIndex > 0 ? state.cardIndex - 1 : cards.length - 1;
+          state.cardFlipped = false;
+          renderCardsTab(mod);
+        };
+        document.getElementById('btn-card-next').onclick = function () {
+          state.cardIndex = (state.cardIndex + 1) % cards.length;
+          state.cardFlipped = false;
+          renderCardsTab(mod);
+        };
+      }
+
+      function collectQuiz(mod) {
+        if (mod && mod.quiz && mod.quiz.length > 0) return mod.quiz;
+        var all = [];
+        var mods = state.courseData ? state.courseData.modules : [];
+        for (var i = 0; i < mods.length; i++) {
+          if (mods[i].quiz) {
+            for (var j = 0; j < mods[i].quiz.length; j++) {
+              all.push(mods[i].quiz[j]);
+              if (all.length >= 30) return all;
+            }
+          }
+        }
+        return all;
+      }
+
+      function renderQuizTab(mod) {
+        var quiz = collectQuiz(mod);
+        if (!quiz.length) {
+          elContent.innerHTML = '<p class="muted">Bài học này chưa có câu hỏi Quiz.</p>';
+          return;
+        }
+        var html = [];
+        var answered = 0;
+        var correct = 0;
+        for (var i = 0; i < quiz.length; i++) {
+          var q = quiz[i];
+          var chosen = state.quizAnswers[q.id];
+          if (chosen !== undefined) {
+            answered++;
+            if (chosen === q.answerIndex) correct++;
+          }
+        }
+        html.push(
+          '<p class="muted">Đã trả lời: <strong>' + answered + '/' + quiz.length + '</strong> · Đúng: <strong>' + correct + '</strong></p>'
+        );
+
+        for (var qi = 0; qi < quiz.length; qi++) {
+          var item = quiz[qi];
+          var sel = state.quizAnswers[item.id];
+          var hasAns = sel !== undefined;
+          html.push('<div class="quiz-card">');
+          html.push('<div><strong>Câu ' + (qi + 1) + ':</strong> ' + formatInline(item.q) + '</div>');
+          if (item.code) {
+            html.push('<div class="md-body"><pre><code>' + escHtml(item.code) + '</code></pre></div>');
+          }
+          for (var ci = 0; ci < item.choices.length; ci++) {
+            var cCls = 'quiz-choice';
+            if (hasAns) {
+              if (ci === item.answerIndex) cCls += ' correct';
+              else if (ci === sel) cCls += ' wrong';
+            }
+            html.push(
+              '<button class="' + cCls + '" data-qid="' + escHtml(item.id) + '" data-cidx="' + ci + '" type="button">' +
+                String.fromCharCode(65 + ci) + '. ' + formatInline(item.choices[ci]) +
+              '</button>'
+            );
+          }
+          if (hasAns && item.explain) {
+            html.push('<div class="callout tip" style="margin-top:10px;">' + formatInline(item.explain) + '</div>');
+          }
+          html.push('</div>');
+        }
+
+        elContent.innerHTML = html.join('');
+        var choiceBtns = elContent.querySelectorAll('.quiz-choice');
+        for (var k = 0; k < choiceBtns.length; k++) {
+          choiceBtns[k].onclick = function () {
+            var qid = this.getAttribute('data-qid');
+            var cidx = parseInt(this.getAttribute('data-cidx'), 10);
+            state.quizAnswers[qid] = cidx;
+            renderQuizTab(mod);
+          };
+        }
+      }
+
+      function renderGlossaryTab() {
+        if (!state.glossary) {
+          elContent.innerHTML = '<p class="muted">Đang tải từ điển...</p>';
+          fetchJson('/lite-data/glossary.json', function (err, data) {
+            if (err) {
+              elContent.innerHTML = '<p class="muted">Không tải được từ điển.</p>';
+              return;
+            }
+            state.glossary = data || [];
+            renderGlossaryTab();
+          });
+          return;
+        }
+        var q = state.glossaryQuery.toLowerCase();
+        var filtered = [];
+        for (var i = 0; i < state.glossary.length; i++) {
+          var g = state.glossary[i];
+          if (!q || g.term.toLowerCase().indexOf(q) >= 0 || g.summary.toLowerCase().indexOf(q) >= 0) {
+            filtered.push(g);
+            if (filtered.length >= 60) break;
+          }
+        }
+        var html = [
+          '<input id="gloss-search" class="search-input" type="text" placeholder="Tìm thuật ngữ (vd: GIL, Redis, Pod, EVM)..." value="' + escHtml(state.glossaryQuery) + '" />',
+          '<p class="muted">Hiển thị ' + filtered.length + ' / ' + state.glossary.length + ' thuật ngữ</p>'
+        ];
+        for (var j = 0; j < filtered.length; j++) {
+          var t = filtered[j];
+          html.push(
+            '<div class="gloss-item">' +
+              '<div><strong>' + escHtml(t.term) + '</strong> <span class="tag">' + escHtml(t.category) + '</span></div>' +
+              '<div>' + formatInline(t.summary) + '</div>' +
+              (t.syntax ? '<div class="md-body"><pre><code>' + escHtml(t.syntax) + '</code></pre></div>' : '') +
+              (t.gotcha ? '<div class="muted">Lưu ý: ' + formatInline(t.gotcha) + '</div>' : '') +
+            '</div>'
+          );
+        }
+        elContent.innerHTML = html.join('');
+        var input = document.getElementById('gloss-search');
+        input.oninput = function () {
+          state.glossaryQuery = this.value;
+          renderGlossaryTab();
+          var newInput = document.getElementById('gloss-search');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+          }
+        };
+      }
+
+      function renderContent() {
+        if (state.tab === 'glossary') {
+          renderGlossaryTab();
+          return;
+        }
+        var mod = getCurrentModule();
+        if (!mod) {
+          elContent.innerHTML = '<p class="muted">Đang tải khóa học...</p>';
+          return;
+        }
+        if (state.tab === 'lesson') renderLessonTab(mod);
+        else if (state.tab === 'cards') renderCardsTab(mod);
+        else if (state.tab === 'quiz') renderQuizTab(mod);
+      }
+
+      function loadCourse(courseId) {
+        state.courseId = courseId;
+        state.moduleIndex = 0;
+        state.cardIndex = 0;
+        state.cardFlipped = false;
+        state.quizAnswers = {};
+        try { localStorage.setItem(STORAGE_COURSE, courseId); } catch (e) {}
+
+        elContent.innerHTML = '<p class="muted">Đang tải dữ liệu khóa học...</p>';
+        fetchJson('/lite-data/course-' + courseId + '.json', function (err, data) {
+          if (err) {
+            elContent.innerHTML = '<p class="muted">Lỗi tải dữ liệu: ' + escHtml(err.message) + '</p>';
+            return;
+          }
+          state.courseData = data;
+          renderSidebar();
+          renderContent();
+          elContentPane.scrollTop = 0;
+        });
+      }
+
+      // Bind UI events
+      elBtnMenu.onclick = function () {
+        if (elSidebar.className.indexOf('open') >= 0) {
+          elSidebar.className = 'sidebar';
+        } else {
+          elSidebar.className = 'sidebar open';
+        }
+      };
+
+      elBtnTheme.onclick = function () {
+        var isLight = document.body.className === 'light';
+        document.body.className = isLight ? '' : 'light';
+        try { localStorage.setItem(STORAGE_THEME, isLight ? 'dark' : 'light'); } catch (e) {}
+      };
+
+      var tabBtns = document.querySelectorAll('.tab-btn');
+      for (var t = 0; t < tabBtns.length; t++) {
+        tabBtns[t].onclick = function () {
+          for (var j = 0; j < tabBtns.length; j++) {
+            tabBtns[j].className = 'tab-btn';
+          }
+          this.className = 'tab-btn active';
+          state.tab = this.getAttribute('data-tab');
+          renderContent();
+          elContentPane.scrollTop = 0;
+        };
+      }
+
+      elSelect.onchange = function () {
+        loadCourse(this.value);
+      };
+
+      // Boot
+      fetchJson('/lite-data/manifest.json', function (err, manifest) {
+        if (err || !manifest || !manifest.courses) {
+          elContent.innerHTML = '<p class="muted">Không tải được manifest dữ liệu Lite.</p>';
+          return;
+        }
+        state.manifest = manifest;
+        var opts = [];
+        var validCourse = false;
+        for (var i = 0; i < manifest.courses.length; i++) {
+          var c = manifest.courses[i];
+          if (c.id === state.courseId) validCourse = true;
+          opts.push('<option value="' + escHtml(c.id) + '">' + escHtml(c.title) + '</option>');
+        }
+        if (!validCourse && manifest.courses.length > 0) {
+          state.courseId = manifest.courses[0].id;
+        }
+        elSelect.innerHTML = opts.join('');
+        elSelect.value = state.courseId;
+        loadCourse(state.courseId);
+      });
+    })();
+  </script>
+</body>
+</html>
