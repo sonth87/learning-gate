@@ -143,6 +143,25 @@ function unwrapCssLayersInOrder(css: string): string {
 function transformCssForSafari12(rawCss: string): string {
   let css = unwrapCssLayersInOrder(rawCss);
   css = unwrapCssAtBlocks(css, '@supports (((-webkit-hyphens:none))');
+
+  // Remove `:host` and `::backdrop` from comma-separated selector lists so Safari 12
+  // (which lacks forgiving selector-list parsing for Shadow DOM `:host`) never drops
+  // the entire `:root, :host { --spacing: .25rem; --color-*: ... }` theme block!
+  css = css.replace(/:root\s*,\s*:host\b/g, ':root');
+  css = css.replace(/\bhtml\s*,\s*:host\b/g, 'html');
+  css = css.replace(/,\s*::backdrop\b/g, '');
+  css = css.replace(/:focus-visible\b/g, ':focus');
+
+  // Pre-evaluate `calc(var(--spacing) * N)` and standalone `var(--spacing)` to direct `rem` values
+  // so Safari 12 never fails on 3-level nested `calc(calc(var(--spacing) * N) * calc(...))`
+  css = css.replace(
+    /calc\(var\(--spacing\)\s*\*\s*(-?[0-9.]+)\)/g,
+    (_, numStr) => {
+      const val = Number((parseFloat(numStr) * 0.25).toFixed(4));
+      return `${val}rem`;
+    }
+  );
+  css = css.replace(/var\(--spacing\)/g, '0.25rem');
   css = css.replace(
     /@container(?:\s+[a-zA-Z0-9_-]+)?\s*\(\s*(?:width\s*>=\s*|min-width:\s*)([^)]+)\)/g,
     '@media (min-width:$1)'
@@ -224,6 +243,11 @@ function transformCssForSafari12(rawCss: string): string {
   css = css.replace(/border-end-start-radius:/g, 'border-bottom-left-radius:');
   css = css.replace(/border-end-end-radius:/g, 'border-bottom-right-radius:');
 
+  // Grid gap prefix for older WebKit
+  css = css.replace(/([;{])gap:([^;}]+)/g, '$1grid-gap:$2;gap:$2');
+  css = css.replace(/([;{])column-gap:([^;}]+)/g, '$1grid-column-gap:$2;column-gap:$2');
+  css = css.replace(/([;{])row-gap:([^;}]+)/g, '$1grid-row-gap:$2;row-gap:$2');
+
   // Flexbox gap fallback for Safari < 14.1 (activated when <html> has .no-flex-gap)
   const gapSizes: [string, string][] = [
     ['px', '1px'],
@@ -237,6 +261,7 @@ function transformCssForSafari12(rawCss: string): string {
     ['4', '1rem'],
     ['5', '1.25rem'],
     ['6', '1.5rem'],
+    ['8', '2rem'],
   ];
   let flexGapFallback = '';
   for (const [cls, val] of gapSizes) {

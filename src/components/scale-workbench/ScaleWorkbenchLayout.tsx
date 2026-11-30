@@ -1259,10 +1259,10 @@ export const ScaleWorkbenchLayout: React.FC<ScaleWorkbenchLayoutProps> = ({
       </aside>
 
       {/* 2. CENTER COLUMN */}
-      <section className="flex min-w-0 flex-1 flex-col gap-2.5 xl:min-h-0">
+      <section className="flex min-w-0 shrink-0 xl:shrink xl:flex-1 flex-col gap-2.5 xl:min-h-0">
         <div
           ref={centerStageCardRef}
-          className="dts-panel flex flex-1 flex-col rounded-2xl p-3.5 sm:p-4 xl:min-h-0 bg-[var(--dts-stage-bg)]"
+          className="dts-panel flex shrink-0 xl:shrink xl:flex-1 flex-col rounded-2xl p-3.5 sm:p-4 xl:min-h-0 bg-[var(--dts-stage-bg)]"
         >
           {/* Breadcrumb */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1488,7 +1488,7 @@ export const ScaleWorkbenchLayout: React.FC<ScaleWorkbenchLayoutProps> = ({
           </div>
 
           {/* Stage Viewport: Live-Sim OR Isometric 2.5D OR 2D Memory/Slice OR Interactive Code Trace */}
-          <div className="relative mt-2.5 flex min-h-[260px] sm:min-h-[300px] xl:min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+          <div className="relative mt-2.5 flex min-h-[260px] sm:min-h-[300px] xl:min-h-0 shrink-0 xl:shrink xl:flex-1 flex-col overflow-hidden rounded-xl">
             {manualSandboxOpen ? (
               <WorkbenchCodeSurface
                 code={sandboxCode}
@@ -1510,7 +1510,7 @@ export const ScaleWorkbenchLayout: React.FC<ScaleWorkbenchLayoutProps> = ({
                 const shownLegendKinds = activeLive ? liveLegendKinds : legendKinds;
                 return (
                   <>
-                    <div className="dts-stage-noselect relative min-h-0 flex-1 select-none">
+                    <div className="dts-stage-noselect relative h-[230px] sm:h-[270px] xl:h-auto min-h-[230px] sm:min-h-[270px] xl:min-h-0 flex-1 overflow-hidden select-none">
                       <ScaleStageSvg
                         key={activeLesson.moduleId}
                         scene={activeStep.scene}
@@ -1586,7 +1586,7 @@ export const ScaleWorkbenchLayout: React.FC<ScaleWorkbenchLayoutProps> = ({
                 );
               })()
             ) : isMemoryStage && activeStep.memoryScene ? (
-              <div className="dts-stage-noselect min-h-0 flex-1 select-none">
+              <div className="dts-stage-noselect relative h-[230px] sm:h-[270px] xl:h-auto min-h-[230px] sm:min-h-[270px] xl:min-h-0 flex-1 overflow-hidden select-none">
                 <MemoryStageSvg
                   scene={activeStep.memoryScene}
                   lang={lang}
