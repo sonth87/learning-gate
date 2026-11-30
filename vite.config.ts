@@ -286,6 +286,8 @@ function transformCssForSafari12(rawCss: string): string {
     .replace(/:is\(select\[multiple\],select\[size\]\)/g, ':-webkit-any(select[multiple],select[size])');
 }
 
+const isLegacyBuild = process.env.VITE_LEGACY_BUILD === '1';
+
 /**
  * Downlevels production JS chunks and Tailwind v4 CSS so the full React 19 +
  * @sonth87/device-layout workbench runs natively on iOS 12 / Safari 12.
@@ -295,6 +297,16 @@ function safari12Compat(): Plugin {
     name: 'safari12-compat',
     apply: 'build',
     enforce: 'post',
+    transformIndexHtml(html) {
+      const polyfills = fs.readFileSync(
+        path.resolve(__dirname, 'scripts/safari12-polyfills.js'),
+        'utf8'
+      );
+      return html.replace(
+        /<!--LEGACY_SWITCH_START-->[\s\S]*?<!--LEGACY_SWITCH_END-->/,
+        `<script>\n${polyfills}\n    </script>`
+      );
+    },
     async generateBundle(_, bundle) {
       for (const [fileName, item] of Object.entries(bundle)) {
         if (item.type === 'chunk' && fileName.endsWith('.js')) {
@@ -331,7 +343,10 @@ function safari12Compat(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [fixRolldownCjsRequire(), react(), tailwindcss(), safari12Compat()],
+  base: isLegacyBuild ? '/legacy/' : '/',
+  plugins: isLegacyBuild
+    ? [fixRolldownCjsRequire(), react(), tailwindcss(), safari12Compat()]
+    : [fixRolldownCjsRequire(), react(), tailwindcss()],
   optimizeDeps: {
     esbuildOptions: {
       plugins: [
@@ -357,7 +372,10 @@ export default defineConfig({
     },
   },
   build: {
-    target: 'safari12',
+    outDir: isLegacyBuild ? 'dist/legacy' : 'dist',
+    emptyOutDir: true,
+    copyPublicDir: !isLegacyBuild,
+    ...(isLegacyBuild ? { target: 'safari12' } : {}),
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {

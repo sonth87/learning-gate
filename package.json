@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-lite.mjs && tsc -b && vite build",
-    "lite:build": "node scripts/build-lite.mjs",
+    "build": "tsc -b && vite build && npm run build:legacy",
+    "build:legacy": "VITE_LEGACY_BUILD=1 vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "course:build": "node scripts/build-course.mjs",
