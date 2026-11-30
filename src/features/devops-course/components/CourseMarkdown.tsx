@@ -142,7 +142,7 @@ export function renderCourseInline(src: string, accent: DevOpsAccent = 'sky'): R
             ? 'text-emerald-300'
             : 'text-sky-300';
   const re =
-    /`([^`]+)`|<kbd>(.*?)<\/kbd>|==(.+?)==|\[!badge:(?:(sky|cyan|emerald|amber|rose|violet):)?([^\]]+)\]|\{(sky|cyan|emerald|amber|rose|violet):([^}]+)\}|\*\*(.+?)\*\*|(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])|\[([^\]]+)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\([^)]*\)/g;
+    /`([^`]+)`|<kbd>(.*?)<\/kbd>|==(.+?)==|\[!badge:(?:(sky|cyan|emerald|amber|rose|violet):)?([^\]]+)\]|\{(sky|cyan|emerald|amber|rose|violet):([^}]+)\}|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*(?![*\w])|\[([^\]]+)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\([^)]*\)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src))) {

@@ -267,7 +267,7 @@ function colorClass(type: CfgTokenType, isLight: boolean): string {
 function tokenizeValueChunk(chunk: string): CfgToken[] {
   const out: CfgToken[] = [];
   const re =
-    /(\$\{\{[^}]*\}\}|\{\{[^}]*\}\}|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(--[a-zA-Z0-9_-]+(?:=[^\s"']+)?|(?<=\s)-[a-zA-Z0-9]+)|(\b\d+(?:\.\d+)?(?:Mi|Gi|Ki|m|s|ms|MB|GB)?\b)|(\b(?:true|false|null|True|False|Null|NULL)\b)|([|>&;[\]{}])/g;
+    /(\$\{\{[^}]*\}\}|\{\{[^}]*\}\}|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(--[a-zA-Z0-9_-]+(?:=[^\s"']+)?|\s-[a-zA-Z0-9]+)|(\b\d+(?:\.\d+)?(?:Mi|Gi|Ki|m|s|ms|MB|GB)?\b)|(\b(?:true|false|null|True|False|Null|NULL)\b)|([|>&;[\]{}])/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(chunk)) !== null) {

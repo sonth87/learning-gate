@@ -577,7 +577,7 @@ const InlineCodeAware: React.FC<{ text: string; disablePlainTerms?: boolean }> =
   const parts = useMemo(() => {
     const tokens: React.ReactNode[] = [];
     const re =
-      /\$\$([\s\S]+?)\$\$|\$(?!\s)([^$\n]+?)(?<!\s)\$(?![0-9])|`([^`]+)`|\*\*(.+?)\*\*|(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])|==(.+?)==|\[([^\]]+)\]\((https?:[^)\s]+)\)|\[!badge:([a-zA-Z0-9_-]+):([^\]]+)\]/g;
+      /\$\$([\s\S]+?)\$\$|\$(?!\s)([^$\n]*?[^\s$\n])\$(?![0-9])|`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*(?![*\w])|==(.+?)==|\[([^\]]+)\]\((https?:[^)\s]+)\)|\[!badge:([a-zA-Z0-9_-]+):([^\]]+)\]/g;
     let last = 0;
     let m: RegExpExecArray | null;
     let idx = 0;
