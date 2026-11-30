@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import YAML from 'yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -36,6 +37,177 @@ async function loadTsModule(entryRelPath, outName) {
   });
   const mod = await import(`${pathToFileURL(outFile).href}?t=${Date.now()}`);
   return mod;
+}
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function toneClass(tone) {
+  if (!tone) return 'tone-sky';
+  if (['rose', 'red', 'amber', 'emerald', 'green', 'sky', 'cyan', 'violet'].includes(tone)) {
+    return `tone-${tone}`;
+  }
+  return 'tone-sky';
+}
+
+function renderListItems(items) {
+  if (!Array.isArray(items) || !items.length) return '';
+  return (
+    '<ul class="v-list">' +
+    items
+      .map((it) => {
+        if (typeof it === 'string') return `<li>${esc(it)}</li>`;
+        if (it && typeof it === 'object') {
+          const label = it.title || it.label || it.name || '';
+          const desc = it.desc || it.detail || it.description || it.text || '';
+          return `<li>${label ? `<strong>${esc(label)}:</strong> ` : ''}${esc(desc)}</li>`;
+        }
+        return '';
+      })
+      .join('') +
+    '</ul>'
+  );
+}
+
+function renderVisualObject(v) {
+  if (!v || typeof v !== 'object') return '';
+  const kind = v.kind || 'card';
+  const title = v.title || '';
+  const subtitle = v.subtitle || '';
+  const badge = v.badge || kind;
+
+  let body = '';
+
+  if (kind === 'illustration') {
+    if (v.src) {
+      body += `<div class="v-img-wrap"><img class="v-img" src="${esc(v.src)}" alt="${esc(v.alt || title)}" loading="lazy" /></div>`;
+    }
+    if (v.caption) {
+      body += `<p class="v-caption">${esc(v.caption)}</p>`;
+    }
+    if (Array.isArray(v.callouts) && v.callouts.length) {
+      body += '<div class="v-callouts">';
+      for (const c of v.callouts) {
+        body +=
+          `<div class="v-callout ${toneClass(c.tone)}">` +
+          `<span class="v-num">${esc(c.num || '•')}</span>` +
+          `<div class="v-callout-text"><strong>${esc(c.label || '')}</strong>` +
+          (c.desc ? `<div>${esc(c.desc)}</div>` : '') +
+          `</div></div>`;
+      }
+      body += '</div>';
+    }
+  } else if (kind === 'compare' && (v.left || v.right)) {
+    body += '<div class="v-cols">';
+    for (const side of [v.left, v.right].filter(Boolean)) {
+      body +=
+        `<div class="v-col ${toneClass(side.tone)}">` +
+        (side.badge ? `<div class="v-col-badge">${esc(side.badge)}</div>` : '') +
+        (side.title ? `<div class="v-col-title">${esc(side.title)}</div>` : '') +
+        (side.code ? `<pre class="v-code"><code>${esc(side.code)}</code></pre>` : '') +
+        renderListItems(side.bullets || side.items) +
+        `</div>`;
+    }
+    body += '</div>';
+  } else if (kind === 'layers' && Array.isArray(v.columns)) {
+    body += '<div class="v-cols">';
+    for (const col of v.columns) {
+      body +=
+        `<div class="v-col ${toneClass(col.tone)}">` +
+        (col.badge ? `<div class="v-col-badge">${esc(col.badge)}</div>` : '') +
+        (col.title ? `<div class="v-col-title">${esc(col.title)}</div>` : '') +
+        (Array.isArray(col.layers)
+          ? col.layers
+              .map(
+                (ly) =>
+                  `<div class="v-layer ${toneClass(ly.tone || col.tone)}">` +
+                  `<strong>${esc(ly.label || '')}</strong>` +
+                  (ly.detail ? `<div class="v-layer-detail">${esc(ly.detail)}</div>` : '') +
+                  `</div>`
+              )
+              .join('')
+          : '') +
+        `</div>`;
+    }
+    body += '</div>';
+  } else if (Array.isArray(v.items) || Array.isArray(v.steps) || Array.isArray(v.nodes)) {
+    const arr = v.items || v.steps || v.nodes;
+    body += '<div class="v-grid">';
+    for (const it of arr) {
+      if (typeof it === 'string') {
+        body += `<div class="v-mini">${esc(it)}</div>`;
+      } else if (it && typeof it === 'object') {
+        body +=
+          `<div class="v-mini ${toneClass(it.tone || it.highlightColor)}">` +
+          (it.num || it.badge ? `<div class="v-col-badge">${esc(it.num || it.badge)}</div>` : '') +
+          (it.title || it.label ? `<div class="v-col-title">${esc(it.title || it.label)}</div>` : '') +
+          (it.desc || it.detail || it.subtitle || it.summary
+            ? `<div class="v-layer-detail">${esc(it.desc || it.detail || it.subtitle || it.summary)}</div>`
+            : '') +
+          (it.code ? `<pre class="v-code"><code>${esc(it.code)}</code></pre>` : '') +
+          renderListItems(it.bullets) +
+          `</div>`;
+      }
+    }
+    body += '</div>';
+  } else {
+    if (v.summary || v.desc || v.description || v.message) {
+      body += `<p class="v-desc">${esc(v.summary || v.desc || v.description || v.message)}</p>`;
+    }
+    if (v.code) {
+      body += `<pre class="v-code"><code>${esc(v.code)}</code></pre>`;
+    }
+    if (Array.isArray(v.bullets)) {
+      body += renderListItems(v.bullets);
+    }
+    if (Array.isArray(v.points)) {
+      body += renderListItems(v.points);
+    }
+    if (Array.isArray(v.sections)) {
+      for (const sec of v.sections) {
+        body +=
+          `<div class="v-layer">` +
+          (sec.title || sec.label ? `<strong>${esc(sec.title || sec.label)}</strong>` : '') +
+          (sec.desc || sec.detail ? `<div class="v-layer-detail">${esc(sec.desc || sec.detail)}</div>` : '') +
+          (sec.code ? `<pre class="v-code"><code>${esc(sec.code)}</code></pre>` : '') +
+          renderListItems(sec.bullets || sec.items) +
+          `</div>`;
+      }
+    }
+  }
+
+  return (
+    `<!--VISUAL_START-->` +
+    `<div class="v-card ${toneClass(v.tone)}">` +
+    `<div class="v-head">` +
+    (badge ? `<span class="v-badge">${esc(badge)}</span>` : '') +
+    (title ? `<div class="v-title">${esc(title)}</div>` : '') +
+    (subtitle ? `<div class="v-sub">${esc(subtitle)}</div>` : '') +
+    `</div>` +
+    body +
+    `</div>` +
+    `<!--VISUAL_END-->`
+  );
+}
+
+function preprocessVisualBlocks(md) {
+  if (!md) return '';
+  return String(md).replace(/```visual\r?\n([\s\S]*?)```/g, (_, rawYaml) => {
+    try {
+      const parsed = YAML.parse(rawYaml);
+      const rendered = renderVisualObject(parsed);
+      if (rendered) return `\n\n${rendered}\n\n`;
+    } catch {
+      // Fallback if YAML has minor syntax quirks
+    }
+    return `\n\n\`\`\`yaml\n${rawYaml}\n\`\`\`\n\n`;
+  });
 }
 
 function normalizeQuizItem(q, idx) {
@@ -97,6 +269,19 @@ function pythonLessonToMarkdown(lesson) {
     }
     if (lesson.analogy.mentalModelTip) {
       parts.push(`> [!TIP]\n> ${lesson.analogy.mentalModelTip}`);
+    }
+  }
+  if (Array.isArray(lesson.diagrams) && lesson.diagrams.length > 0) {
+    for (const d of lesson.diagrams) {
+      parts.push(
+        renderVisualObject({
+          kind: d.type || 'diagram',
+          badge: 'Sơ đồ',
+          title: d.title,
+          subtitle: d.subtitle,
+          items: d.nodes || [],
+        })
+      );
     }
   }
   if (Array.isArray(lesson.codeExamples) && lesson.codeExamples.length > 0) {
@@ -194,12 +379,14 @@ async function buildPythonCourse() {
     id: 'python',
     title: 'Python Mastery',
     subtitle: 'Từ Zero đến Production · FastAPI · Async',
+    logo: '/logos/pymastery-logo.svg',
+    accent: '#eab308',
     levels,
     modules,
   };
 }
 
-function buildJsonCourse(id, title, subtitle) {
+function buildJsonCourse(id, title, subtitle, logo, accent) {
   const filePath = path.join(ROOT, 'src', 'data', 'courses', id, 'curriculum.json');
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   const modules = (raw.modules || []).map((m, idx) => ({
@@ -209,7 +396,7 @@ function buildJsonCourse(id, title, subtitle) {
     title: m.title || '',
     summary: m.summary || '',
     tags: Array.isArray(m.tags) ? m.tags : [],
-    lesson: m.lesson || '',
+    lesson: preprocessVisualBlocks(m.lesson || ''),
     quiz: Array.isArray(m.quiz) ? m.quiz.map(normalizeQuizItem) : [],
     cards: Array.isArray(m.cards) ? m.cards.map(normalizeCardItem) : [],
   }));
@@ -218,6 +405,8 @@ function buildJsonCourse(id, title, subtitle) {
     id,
     title,
     subtitle,
+    logo,
+    accent,
     levels: raw.levels || {},
     modules,
   };
@@ -242,11 +431,11 @@ async function main() {
 
   const courses = [
     await buildPythonCourse(),
-    buildJsonCourse('redis', 'Redis Mastery', 'In-Memory · Event Loop · Streams · Cluster'),
-    buildJsonCourse('kube', 'Docker & K8s Mastery', 'Containers · Pods · Scheduling · Production'),
-    buildJsonCourse('cicd', 'CI/CD Architecture', 'Pipelines · GitOps · Supply Chain · Release'),
-    buildJsonCourse('pmp', 'PMP Mastery', 'ECO 2026 · PMBOK 8 · Situational Mindset'),
-    buildJsonCourse('sysdesign', 'System Design Mastery', 'Scalability · Distributed · Case Studies'),
+    buildJsonCourse('redis', 'Redis Mastery', 'In-Memory · Event Loop · Streams · Cluster', '/logos/redismastery-logo.svg', '#f43f5e'),
+    buildJsonCourse('kube', 'Docker & K8s Mastery', 'Containers · Pods · Scheduling · Production', '/logos/kubemastery-logo.svg', '#38bdf8'),
+    buildJsonCourse('cicd', 'CI/CD Architecture', 'Pipelines · GitOps · Supply Chain · Release', '/logos/cicdmastery-logo.svg', '#a855f7'),
+    buildJsonCourse('pmp', 'PMP Mastery', 'ECO 2026 · PMBOK 8 · Situational Mindset', '/logos/pmpmastery-logo.svg', '#f59e0b'),
+    buildJsonCourse('sysdesign', 'System Design Mastery', 'Scalability · Distributed · Case Studies', '/logos/learning-gate-logo.svg', '#10b981'),
   ];
 
   const manifest = {
@@ -267,6 +456,8 @@ async function main() {
       id: course.id,
       title: course.title,
       subtitle: course.subtitle,
+      logo: course.logo,
+      accent: course.accent,
       moduleCount: course.modules.length,
       quizCount,
       cardCount,
