@@ -300,13 +300,20 @@ export function clearLocalProgressMirror(slot: ProgressSlotId): void {
 
 async function readIdbProgress(slot: ProgressSlotId): Promise<{ state: WpState | null; ok: boolean }> {
   try {
-    const db = await getDb();
-    if (slot === 'wp') {
-      const rec = await db.get('wp_state', 'main');
-      return { state: rec?.state ? normalizeWpState(rec.state) : null, ok: true };
-    }
-    const rec = await db.get('course_state', slot);
-    return { state: rec?.state ? normalizeWpState(rec.state) : null, ok: true };
+    return await Promise.race<{ state: WpState | null; ok: boolean }>([
+      (async () => {
+        const db = await getDb();
+        if (slot === 'wp') {
+          const rec = await db.get('wp_state', 'main');
+          return { state: rec?.state ? normalizeWpState(rec.state) : null, ok: true };
+        }
+        const rec = await db.get('course_state', slot);
+        return { state: rec?.state ? normalizeWpState(rec.state) : null, ok: true };
+      })(),
+      new Promise<{ state: WpState | null; ok: boolean }>((resolve) =>
+        setTimeout(() => resolve({ state: null, ok: false }), 1200)
+      ),
+    ]);
   } catch (e) {
     console.warn(`[durableProgressStorage] Không đọc được IndexedDB (${slot}):`, e);
     return { state: null, ok: false };

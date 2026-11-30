@@ -34,6 +34,34 @@
         if (typeof window.globalThis === 'undefined') {
           window.globalThis = window;
         }
+        if (
+          !(window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('translate', '0'))
+        ) {
+          document.documentElement.className += ' no-flex-gap';
+        }
+        if (
+          typeof IDBDatabase !== 'undefined' &&
+          IDBDatabase.prototype &&
+          IDBDatabase.prototype.transaction
+        ) {
+          var origIdbTx = IDBDatabase.prototype.transaction;
+          IDBDatabase.prototype.transaction = function (storeNames, mode) {
+            var tx =
+              mode !== undefined
+                ? origIdbTx.call(this, storeNames, mode)
+                : origIdbTx.call(this, storeNames);
+            if (tx && !tx.objectStoreNames) {
+              var list = Array.isArray(storeNames) ? storeNames : [storeNames];
+              try {
+                Object.defineProperty(tx, 'objectStoreNames', {
+                  value: list,
+                  configurable: true
+                });
+              } catch (e) {}
+            }
+            return tx;
+          };
+        }
         try {
           new RegExp('(?<=a)b');
         } catch (e) {

@@ -80,8 +80,68 @@ function unwrapCssAtBlocks(css: string, atRulePrefix: string): string {
   return out;
 }
 
+function unwrapCssLayersInOrder(css: string): string {
+  const buckets: Record<string, string[]> = {
+    properties: [],
+    theme: [],
+    base: [],
+    components: [],
+    utilities: [],
+    other: [],
+    unlayered: [],
+  };
+
+  let i = 0;
+  while (i < css.length) {
+    const idx = css.indexOf('@layer', i);
+    if (idx === -1) {
+      buckets.unlayered.push(css.slice(i));
+      break;
+    }
+    if (idx > i) {
+      buckets.unlayered.push(css.slice(i, idx));
+    }
+    let j = idx + 6;
+    while (j < css.length && css[j] !== ';' && css[j] !== '{') {
+      j++;
+    }
+    const layerName = css.slice(idx + 6, j).trim();
+    if (css[j] === ';') {
+      i = j + 1;
+      continue;
+    }
+    if (css[j] === '{') {
+      let depth = 1;
+      let k = j + 1;
+      while (k < css.length && depth > 0) {
+        if (css[k] === '{') depth++;
+        else if (css[k] === '}') depth--;
+        k++;
+      }
+      const inner = css.slice(j + 1, k - 1);
+      const targetBucket =
+        layerName in buckets && layerName !== 'unlayered' ? layerName : 'other';
+      buckets[targetBucket].push(inner);
+      i = k;
+    } else {
+      buckets.unlayered.push(css.slice(idx, j));
+      i = j;
+    }
+  }
+
+  return [
+    ...buckets.properties,
+    ...buckets.theme,
+    ...buckets.base,
+    ...buckets.components,
+    ...buckets.other,
+    ...buckets.utilities,
+    ...buckets.unlayered,
+  ].join('\n');
+}
+
 function transformCssForSafari12(rawCss: string): string {
-  let css = unwrapCssAtBlocks(rawCss, '@layer');
+  let css = unwrapCssLayersInOrder(rawCss);
   css = unwrapCssAtBlocks(css, '@supports (((-webkit-hyphens:none))');
   css = css.replace(
     /@container(?:\s+[a-zA-Z0-9_-]+)?\s*\(\s*(?:width\s*>=\s*|min-width:\s*)([^)]+)\)/g,
@@ -139,7 +199,20 @@ function transformCssForSafari12(rawCss: string): string {
   css = css.replace(/\{scale:([0-9.]+)\}/g, '{transform:scale($1);scale:$1}');
   css = css.replace(/\{rotate:([0-9.]+deg)\}/g, '{transform:rotate($1);rotate:$1}');
 
-  // Convert LTR logical properties directly so LightningCSS does not emit :is(:lang(ar)...) RTL rules
+  // Convert LTR logical properties (including shorthand padding-inline/block, margin-inline/block, inset-inline/block with var(--spacing))
+  // so Safari 12 renders all px-*, py-*, mx-*, my-*, inset-x-*, inset-y-* button & layout spacings properly
+  css = css.replace(/padding-inline:([^;}]+)/g, 'padding-left:$1;padding-right:$1');
+  css = css.replace(/padding-block:([^;}]+)/g, 'padding-top:$1;padding-bottom:$1');
+  css = css.replace(/margin-inline:([^;}]+)/g, 'margin-left:$1;margin-right:$1');
+  css = css.replace(/margin-block:([^;}]+)/g, 'margin-top:$1;margin-bottom:$1');
+  css = css.replace(/inset-inline:([^;}]+)/g, 'left:$1;right:$1');
+  css = css.replace(/inset-block:([^;}]+)/g, 'top:$1;bottom:$1');
+  css = css.replace(/border-inline-style:([^;}]+)/g, 'border-left-style:$1;border-right-style:$1');
+  css = css.replace(/border-block-style:([^;}]+)/g, 'border-top-style:$1;border-bottom-style:$1');
+  css = css.replace(/border-inline-width:([^;}]+)/g, 'border-left-width:$1;border-right-width:$1');
+  css = css.replace(/border-block-width:([^;}]+)/g, 'border-top-width:$1;border-bottom-width:$1');
+  css = css.replace(/border-inline-color:([^;}]+)/g, 'border-left-color:$1;border-right-color:$1');
+  css = css.replace(/border-block-color:([^;}]+)/g, 'border-top-color:$1;border-bottom-color:$1');
   css = css.replace(/margin-inline-start:/g, 'margin-left:');
   css = css.replace(/margin-inline-end:/g, 'margin-right:');
   css = css.replace(/padding-inline-start:/g, 'padding-left:');
@@ -150,6 +223,32 @@ function transformCssForSafari12(rawCss: string): string {
   css = css.replace(/border-start-end-radius:/g, 'border-top-right-radius:');
   css = css.replace(/border-end-start-radius:/g, 'border-bottom-left-radius:');
   css = css.replace(/border-end-end-radius:/g, 'border-bottom-right-radius:');
+
+  // Flexbox gap fallback for Safari < 14.1 (activated when <html> has .no-flex-gap)
+  const gapSizes: [string, string][] = [
+    ['px', '1px'],
+    ['0\\.5', '0.125rem'],
+    ['1', '0.25rem'],
+    ['1\\.5', '0.375rem'],
+    ['2', '0.5rem'],
+    ['2\\.5', '0.625rem'],
+    ['3', '0.75rem'],
+    ['3\\.5', '0.875rem'],
+    ['4', '1rem'],
+    ['5', '1.25rem'],
+    ['6', '1.5rem'],
+  ];
+  let flexGapFallback = '';
+  for (const [cls, val] of gapSizes) {
+    flexGapFallback +=
+      `.no-flex-gap .flex.gap-${cls}:not(.flex-col)>:not([hidden])~:not([hidden]),` +
+      `.no-flex-gap .inline-flex.gap-${cls}:not(.flex-col)>:not([hidden])~:not([hidden]),` +
+      `.no-flex-gap .flex.gap-x-${cls}:not(.flex-col)>:not([hidden])~:not([hidden]){margin-left:${val}}` +
+      `.no-flex-gap .flex.flex-col.gap-${cls}>:not([hidden])~:not([hidden]),` +
+      `.no-flex-gap .inline-flex.flex-col.gap-${cls}>:not([hidden])~:not([hidden]),` +
+      `.no-flex-gap .flex.flex-col.gap-y-${cls}>:not([hidden])~:not([hidden]){margin-top:${val}}`;
+  }
+  css += flexGapFallback;
 
   const res = lightningTransform({
     filename: 'index.css',
@@ -183,7 +282,10 @@ function safari12Compat(): Plugin {
           }
           const transformed = await transformWithEsbuild(code, fileName, {
             loader: 'js',
-            target: 'safari11',
+            target: 'safari12',
+            supported: {
+              'dynamic-import': true,
+            },
             sourcemap: false,
           });
           item.code = transformed.code
@@ -230,7 +332,7 @@ export default defineConfig({
     },
   },
   build: {
-    target: 'safari11',
+    target: 'safari12',
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
