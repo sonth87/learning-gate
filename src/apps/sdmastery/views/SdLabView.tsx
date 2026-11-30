@@ -1018,7 +1018,10 @@ export const SdLabView: React.FC = () => {
     if (dy) el.scrollTop += dy * DOT * boardZoom;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewport.org.x, viewport.org.y]);
-  const [briefExpanded, setBriefExpanded] = useState<boolean>(true);
+  const [briefExpanded, setBriefExpanded] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 1024
+  );
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const [hintsShown, setHintsShown] = useState<number>(
     () => useLabDrafts.getState().hints['lab-01-read-api'] ?? 0
   );
@@ -2259,9 +2262,12 @@ export const SdLabView: React.FC = () => {
     const pad = 3; // ~nửa ô lưới cũ lề mỗi phía (chấm)
     const wPx = (maxX - minX + pad * 2) * DOT;
     const hPx = (maxY - minY + pad * 2) * DOT;
-    const availW = stage.clientWidth - 32;
-    const availH = stage.clientHeight - 32;
-    const z = clampZoom(Math.min(1, availW / wPx, availH / hPx));
+    const isNarrowMobile = stage.clientWidth > 0 && stage.clientWidth < 640;
+    const availW = Math.max(120, stage.clientWidth - (isNarrowMobile ? 16 : 32));
+    const availH = Math.max(120, stage.clientHeight - (isNarrowMobile ? 16 : 32));
+    const rawFit = Math.min(1, availW / wPx, availH / hPx);
+    // Trên màn hình điện thoại hẹp, giữ zoom tối thiểu ~72% để thẻ node đủ to dễ đọc và cho phép vuốt ngang
+    const z = clampZoom(isNarrowMobile ? Math.max(0.72, Math.min(0.9, availH / hPx)) : rawFit);
     zoomAnchorRef.current = null;
     setBoardZoom(z);
     requestAnimationFrame(() => {
@@ -2271,10 +2277,17 @@ export const SdLabView: React.FC = () => {
       const br = board.getBoundingClientRect();
       const sr = s.getBoundingClientRect();
       const { org } = viewportRef.current;
-      const centerX = (board.clientLeft + ((minX + maxX) / 2 - org.x) * DOT) * z;
-      const centerY = (board.clientTop + ((minY + maxY) / 2 - org.y) * DOT) * z;
-      s.scrollLeft += br.left + centerX - (sr.left + sr.width / 2);
-      s.scrollTop += br.top + centerY - (sr.top + sr.height / 2);
+      if (isNarrowMobile && wPx * z > sr.width) {
+        const leftEdgeX = (board.clientLeft + (Math.max(0, minX - 1) - org.x) * DOT) * z;
+        const centerY = (board.clientTop + ((minY + maxY) / 2 - org.y) * DOT) * z;
+        s.scrollLeft += br.left + leftEdgeX - (sr.left + 12);
+        s.scrollTop += br.top + centerY - (sr.top + sr.height / 2);
+      } else {
+        const centerX = (board.clientLeft + ((minX + maxX) / 2 - org.x) * DOT) * z;
+        const centerY = (board.clientTop + ((minY + maxY) / 2 - org.y) * DOT) * z;
+        s.scrollLeft += br.left + centerX - (sr.left + sr.width / 2);
+        s.scrollTop += br.top + centerY - (sr.top + sr.height / 2);
+      }
     });
   }, [positions]);
 
@@ -2390,6 +2403,7 @@ export const SdLabView: React.FC = () => {
     const report = gradeLabChallenge(activeChallenge, model);
     setGradeReport(report);
     setRightTab('grade');
+    setMobileSheetOpen(true);
 
     const res = recordActivity({
       activityId: activeChallenge.id,
@@ -2566,10 +2580,10 @@ export const SdLabView: React.FC = () => {
       className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--dts-canvas)] text-[var(--dts-ink)]"
     >
       {/* ═══════════════ TOP CONTROL & SIMULATION TOOLBAR ═══════════════ */}
-      <div className="shrink-0 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel)] px-3 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Challenge / Sandbox selector + Starter / Blank Canvas switch */}
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="shrink-0 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel)] px-2.5 py-1.5 lg:px-3 lg:py-2">
+        <div className="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
+          {/* Row 1 on mobile: LabPicker + quick Grade button */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap">
             <LabPicker
               lang={lang}
               labs={LAB_CHALLENGES}
@@ -2579,7 +2593,7 @@ export const SdLabView: React.FC = () => {
             />
 
             {/* Starter / Blank canvas (ghi đè canvas → hỏi xác nhận nếu đã chỉnh sửa) */}
-            <div className="inline-flex rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] p-0.5 text-[11px] font-bold">
+            <div className="inline-flex shrink-0 rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] p-0.5 text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => requestPreset('starter')}
@@ -2589,26 +2603,26 @@ export const SdLabView: React.FC = () => {
                     : 'Đặt lại canvas về bản khởi điểm (bản nháp hiện tại sẽ bị thay)'
                 }
                 className={cn(
-                  'rounded-lg px-2.5 py-1 transition-colors',
+                  'whitespace-nowrap rounded-lg px-2 py-0.5 lg:px-2.5 lg:py-1 transition-colors',
                   canvasMode === 'starter'
                     ? 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)] shadow-xs'
                     : 'text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]'
                 )}
               >
-                {lang === 'en' ? 'Starter Canvas' : 'Bản khởi điểm'}
+                {lang === 'en' ? 'Starter' : 'Bản khởi điểm'}
               </button>
               <button
                 type="button"
                 onClick={() => requestPreset('blank')}
                 title={lang === 'en' ? 'Start from an empty canvas' : 'Bắt đầu từ canvas trống'}
                 className={cn(
-                  'rounded-lg px-2.5 py-1 transition-colors',
+                  'whitespace-nowrap rounded-lg px-2 py-0.5 lg:px-2.5 lg:py-1 transition-colors',
                   canvasMode === 'blank'
                     ? 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)] shadow-xs'
                     : 'text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]'
                 )}
               >
-                {lang === 'en' ? 'Blank Canvas' : 'Canvas trống'}
+                {lang === 'en' ? 'Blank' : 'Canvas trống'}
               </button>
             </div>
 
@@ -2623,7 +2637,7 @@ export const SdLabView: React.FC = () => {
                     : 'Xem kiến trúc mẫu 3 sao (làm giảm XP/sao của bài này)'
                 }
                 className={cn(
-                  'dts-btn-tactile ml-1 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-extrabold',
+                  'dts-btn-tactile shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-0.5 lg:px-2.5 lg:py-1 text-[11px] font-extrabold',
                   'bg-[var(--dts-amber-bg)] text-[var(--dts-amber-ink)]',
                   canvasMode === 'reference' && 'ring-2 ring-[var(--dts-amber-ink)]'
                 )}
@@ -2633,7 +2647,7 @@ export const SdLabView: React.FC = () => {
               </button>
             )}
 
-            {/* Connect Mode toggle (dự phòng cho cảm ứng; trên desktop kéo từ chấm tròn bên phải thẻ) */}
+            {/* Connect Mode toggle */}
             <button
               type="button"
               title={
@@ -2646,23 +2660,26 @@ export const SdLabView: React.FC = () => {
                 setConnectFromId(null);
               }}
               className={cn(
-                'dts-btn-tactile inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-extrabold',
+                'dts-btn-tactile shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-0.5 lg:px-2.5 lg:py-1 text-[11px] lg:text-xs font-extrabold',
                 connectMode
                   ? 'bg-[var(--dts-green-bg)] text-[var(--dts-green-ink)]'
                   : 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)]'
               )}
             >
               <Link2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{lang === 'en' ? 'Connect Nodes' : 'Nối kết nối'}</span>
+              <span>{lang === 'en' ? 'Connect' : 'Nối kết nối'}</span>
             </button>
           </div>
 
-          {/* Load Profile + Play/Pause/Scrubber + Grade + Save Notes */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Load Profile Control (Sandbox) — trong challenge: badge kịch bản chỉ đọc */}
+          {/* Load Profile + Play/Pause/Scrubber + Grade + Save Notes (single horizontal row on mobile) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap lg:gap-2">
+            {/* Load Profile Control (Sandbox) — trong challenge: ẩn trên mobile nếu chỉ có 1 kịch bản cố định */}
             {activeChallenge && activeScenario ? (
               <div
-                className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2 py-1 text-[11px]"
+                className={cn(
+                  'shrink-0 items-center gap-1.5 rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2 py-1 text-[11px]',
+                  activeChallenge.scenarios.length > 1 ? 'flex' : 'hidden lg:flex'
+                )}
                 title={
                   lang === 'en'
                     ? 'In a challenge, load comes from the grader scenarios and cannot be edited. Switch to the Sandbox to tune load freely.'
@@ -2909,7 +2926,7 @@ export const SdLabView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleGradeDesign}
-                className="dts-btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-[var(--dts-blue-bg)] px-3 py-1 text-xs font-extrabold text-[var(--dts-blue-ink)]"
+                className="dts-btn-tactile shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--dts-blue-bg)] px-2.5 py-1 lg:px-3 text-[11px] lg:text-xs font-extrabold text-[var(--dts-blue-ink)]"
               >
                 <Award className="h-3.5 w-3.5 shrink-0" />
                 <span>{lang === 'en' ? 'Grade Design' : 'Chấm thiết kế'}</span>
@@ -2920,7 +2937,7 @@ export const SdLabView: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleSaveToNotes()}
-              className="dts-btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-[var(--dts-amber-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--dts-amber-ink)]"
+              className="dts-btn-tactile shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--dts-amber-soft)] px-2.5 py-1 text-[11px] lg:text-xs font-extrabold text-[var(--dts-amber-ink)]"
             >
               <StickyNote className="h-3.5 w-3.5 shrink-0" />
               <span>{lang === 'en' ? 'Save to Notes' : 'Lưu vào Ghi chú'}</span>
@@ -2930,7 +2947,7 @@ export const SdLabView: React.FC = () => {
       </div>
 
       {/* ═══════════════ LIVE KPI TELEMETRY STRIP ═══════════════ */}
-      <div className="shrink-0 grid grid-cols-2 gap-1.5 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] px-3 py-1.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="shrink-0 flex overflow-x-auto no-scrollbar gap-1.5 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] px-2.5 py-1 lg:px-3 lg:py-1.5 [&>*]:min-w-[106px] [&>*]:shrink-0 lg:grid lg:grid-cols-6 lg:[&>*]:min-w-0">
         <KpiPill
           label={lang === 'en' ? 'Offered Load (RPS)' : 'Tải vào (RPS)'}
           value={
@@ -3070,7 +3087,7 @@ export const SdLabView: React.FC = () => {
       {/* ═══════════════ MAIN 3-COLUMN WORKSPACE ═══════════════ */}
       <div className="flex flex-1 min-h-0 min-w-0 flex-col lg:flex-row overflow-hidden">
         {/* ─────── LEFT: COMPONENT PALETTE ─────── */}
-        <aside className="shrink-0 select-none flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto lg:w-52 border-b lg:border-b-0 lg:border-r border-[var(--dts-line-strong)] bg-[var(--dts-panel)] p-2">
+        <aside className="shrink-0 select-none flex flex-row lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-y-auto lg:w-52 border-b lg:border-b-0 lg:border-r border-[var(--dts-line-strong)] bg-[var(--dts-panel)] px-2 py-1 lg:p-2">
           <div className="hidden lg:flex items-center justify-between px-1 pb-1">
             <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[var(--dts-ink-muted)]">
               {lang === 'en' ? 'Primitives (14)' : 'Thành phần (14)'}
@@ -3100,15 +3117,15 @@ export const SdLabView: React.FC = () => {
                   unlockBodySelect();
                 }}
                 onClick={() => addPrimitiveAt(item.kind)}
-                className="group shrink-0 flex items-center gap-2 rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2.5 py-1.5 text-left transition-all hover:border-[var(--dts-border)] hover:shadow-[1.5px_2px_0_var(--dts-shadow-color)]"
+                className="group shrink-0 flex items-center gap-1.5 lg:gap-2 rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2 py-1 lg:px-2.5 lg:py-1.5 text-left transition-all hover:border-[var(--dts-border)] hover:shadow-[1.5px_2px_0_var(--dts-shadow-color)]"
               >
                 <div
                   className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--dts-border)]',
+                    'flex h-6 w-6 lg:h-7 lg:w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--dts-border)]',
                     item.toneClass
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className="h-3 w-3 lg:h-3.5 lg:w-3.5 shrink-0" />
                 </div>
                 <div className="min-w-0 grow">
                   <div className="flex items-center justify-between gap-1">
@@ -3135,26 +3152,41 @@ export const SdLabView: React.FC = () => {
         <section className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--dts-stage-bg)]">
           {/* Challenge Brief Bar (if a challenge is active) */}
           {activeChallenge && (
-            <div className="shrink-0 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-3.5 py-2">
+            <div className="shrink-0 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2.5 py-1.5 lg:px-3.5 lg:py-2">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 grow">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-[var(--dts-border)] bg-[var(--dts-blue-bg)] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[var(--dts-blue-ink)]">
+                <div
+                  onClick={() => setBriefExpanded((v) => !v)}
+                  className="min-w-0 grow cursor-pointer lg:cursor-default"
+                >
+                  <div className="flex items-center gap-1.5 lg:flex-wrap lg:gap-2">
+                    <span className="shrink-0 rounded-md border border-[var(--dts-border)] bg-[var(--dts-blue-bg)] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[var(--dts-blue-ink)]">
                       {activeChallenge.code}
                     </span>
-                    <h2 className="font-mono text-xs font-extrabold text-[var(--dts-ink)] sm:text-sm">
+                    <h2
+                      className={cn(
+                        'font-mono text-xs font-extrabold text-[var(--dts-ink)] sm:text-sm',
+                        !briefExpanded && 'truncate'
+                      )}
+                    >
                       {pick(activeChallenge.title, lang)}
                     </h2>
-                    <LabLevelBadge level={activeChallenge.level} lang={lang} />
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--dts-ink-muted)]">
-                      <LabDifficultyPips
-                        value={activeChallenge.difficulty}
-                        lang={lang}
-                        level={activeChallenge.level}
-                      />
-                      <span>
-                        {activeChallenge.xp} XP · ~{activeChallenge.estMinutes}{' '}
-                        {lang === 'en' ? 'min' : 'phút'}
+                    <span
+                      className={cn(
+                        'items-center gap-1.5',
+                        briefExpanded ? 'inline-flex flex-wrap' : 'hidden sm:inline-flex'
+                      )}
+                    >
+                      <LabLevelBadge level={activeChallenge.level} lang={lang} />
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--dts-ink-muted)]">
+                        <LabDifficultyPips
+                          value={activeChallenge.difficulty}
+                          lang={lang}
+                          level={activeChallenge.level}
+                        />
+                        <span>
+                          {activeChallenge.xp} XP · ~{activeChallenge.estMinutes}{' '}
+                          {lang === 'en' ? 'min' : 'phút'}
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3310,6 +3342,7 @@ export const SdLabView: React.FC = () => {
                 onClick={(e) => {
                   if (e.target === e.currentTarget) {
                     setConnectFromId(null);
+                    setMobileSheetOpen(false);
                   }
                 }}
               >
@@ -3494,6 +3527,7 @@ export const SdLabView: React.FC = () => {
                             e.stopPropagation();
                             setSelection({ kind: 'link', id: link.id });
                             setRightTab('inspector');
+                            setMobileSheetOpen(true);
                           }}
                         />
 
@@ -3539,6 +3573,7 @@ export const SdLabView: React.FC = () => {
                             e.stopPropagation();
                             setSelection({ kind: 'link', id: link.id });
                             setRightTab('inspector');
+                            setMobileSheetOpen(true);
                           }}
                         >
                           <rect
@@ -3720,6 +3755,7 @@ export const SdLabView: React.FC = () => {
                         }
                         setSelection({ kind: 'node', id: node.id });
                         setRightTab('inspector');
+                        setMobileSheetOpen(true);
                       }}
                       style={{
                         left: pos.x,
@@ -4033,15 +4069,27 @@ export const SdLabView: React.FC = () => {
         </section>
 
         {/* ─────── RIGHT: INSPECTOR + ANALYZER + GRADER PANEL ─────── */}
-        <aside className="shrink-0 flex h-80 lg:h-full w-full lg:w-88 xl:w-96 flex-col border-t lg:border-t-0 lg:border-l border-[var(--dts-line-strong)] bg-[var(--dts-panel)] overflow-hidden">
+        <aside
+          className={cn(
+            'shrink-0 flex w-full lg:h-full lg:w-88 xl:w-96 flex-col border-t lg:border-t-0 lg:border-l border-[var(--dts-line-strong)] bg-[var(--dts-panel)] overflow-hidden transition-[height] duration-200',
+            mobileSheetOpen ? 'h-64 sm:h-72' : 'h-auto'
+          )}
+        >
           {/* Right Panel Tabs */}
-          <div className="shrink-0 grid grid-cols-3 gap-1 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] p-1.5 font-mono text-[11px] font-extrabold">
+          <div className="shrink-0 flex items-center gap-1 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel-muted)] p-1 lg:p-1.5 font-mono text-[11px] font-extrabold">
             <button
               type="button"
-              onClick={() => setRightTab('inspector')}
+              onClick={() => {
+                if (rightTab === 'inspector' && mobileSheetOpen) {
+                  setMobileSheetOpen(false);
+                } else {
+                  setRightTab('inspector');
+                  setMobileSheetOpen(true);
+                }
+              }}
               className={cn(
-                'inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
-                rightTab === 'inspector'
+                'flex-1 inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
+                rightTab === 'inspector' && (mobileSheetOpen || typeof window === 'undefined' || window.innerWidth >= 1024)
                   ? 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)] shadow-xs'
                   : 'text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]'
               )}
@@ -4052,10 +4100,17 @@ export const SdLabView: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setRightTab('analyzer')}
+              onClick={() => {
+                if (rightTab === 'analyzer' && mobileSheetOpen) {
+                  setMobileSheetOpen(false);
+                } else {
+                  setRightTab('analyzer');
+                  setMobileSheetOpen(true);
+                }
+              }}
               className={cn(
-                'inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
-                rightTab === 'analyzer'
+                'flex-1 inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
+                rightTab === 'analyzer' && (mobileSheetOpen || typeof window === 'undefined' || window.innerWidth >= 1024)
                   ? 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)] shadow-xs'
                   : 'text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]'
               )}
@@ -4071,10 +4126,17 @@ export const SdLabView: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setRightTab('grade')}
+              onClick={() => {
+                if (rightTab === 'grade' && mobileSheetOpen) {
+                  setMobileSheetOpen(false);
+                } else {
+                  setRightTab('grade');
+                  setMobileSheetOpen(true);
+                }
+              }}
               className={cn(
-                'inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
-                rightTab === 'grade'
+                'flex-1 inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
+                rightTab === 'grade' && (mobileSheetOpen || typeof window === 'undefined' || window.innerWidth >= 1024)
                   ? 'bg-[var(--dts-panel-elevated)] text-[var(--dts-ink)] shadow-xs'
                   : 'text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]'
               )}
@@ -4094,10 +4156,37 @@ export const SdLabView: React.FC = () => {
                 </span>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen((v) => !v)}
+              aria-label={mobileSheetOpen ? 'Collapse panel' : 'Expand panel'}
+              title={
+                mobileSheetOpen
+                  ? lang === 'en'
+                    ? 'Hide bottom panel'
+                    : 'Thu gọn khay dưới'
+                  : lang === 'en'
+                    ? 'Open bottom panel'
+                    : 'Mở khay chi tiết'
+              }
+              className="lg:hidden inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] text-[var(--dts-ink-muted)] hover:text-[var(--dts-ink)]"
+            >
+              {mobileSheetOpen ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronUp className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
 
           {/* Right Panel Body */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+          <div
+            className={cn(
+              'flex-1 overflow-y-auto p-2.5 lg:p-3 space-y-3 text-xs',
+              !mobileSheetOpen && 'hidden lg:block'
+            )}
+          >
             {/* ══════ TAB 1: NODE / LINK INSPECTOR ══════ */}
             {rightTab === 'inspector' && (
               <>
@@ -4661,13 +4750,13 @@ const KpiPill: React.FC<{
   sub?: string;
   tone?: 'default' | 'ok' | 'warn' | 'bad';
 }> = ({ label, value, sub, tone = 'default' }) => (
-  <div className="rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2.5 py-1.5">
-    <div className="truncate font-mono text-[9.5px] font-bold text-[var(--dts-ink-muted)]">
+  <div className="rounded-xl border border-[var(--dts-line-strong)] bg-[var(--dts-panel-elevated)] px-2 py-1 lg:px-2.5 lg:py-1.5">
+    <div className="truncate font-mono text-[9px] lg:text-[9.5px] font-bold text-[var(--dts-ink-muted)]">
       {label}
     </div>
     <div
       className={cn(
-        'font-mono text-sm font-extrabold tabular-nums leading-tight',
+        'font-mono text-xs lg:text-sm font-extrabold tabular-nums leading-tight',
         tone === 'bad'
           ? 'text-[#dc3d43]'
           : tone === 'warn'
@@ -4680,7 +4769,7 @@ const KpiPill: React.FC<{
       {value}
     </div>
     {sub && (
-      <div className="truncate font-mono text-[9.5px] text-[var(--dts-ink-muted)]">
+      <div className="hidden sm:block truncate font-mono text-[9.5px] text-[var(--dts-ink-muted)]">
         {sub}
       </div>
     )}
