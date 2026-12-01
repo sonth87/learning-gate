@@ -17,7 +17,6 @@ import { ScaleCommandPalette } from '@/components/scale-workbench/ScaleCommandPa
 import { CicdMainTab } from './types/cicd.types';
 import { useCicdNavigationStore } from './stores/useCicdNavigationStore';
 import { useUserDataStore } from '@/stores/useUserDataStore';
-import { useSettingsStore } from '@/stores/useSettingsStore';
 import { CICD_BLUEPRINTS, CICD_LEVEL_TITLES } from './data/cicdScaleCurator';
 import { CicdHeader } from './components/layout/CicdHeader';
 import { CicdMobileBottomNav } from './components/layout/CicdMobileBottomNav';
@@ -46,7 +45,6 @@ export const CicdMasteryApp: React.FC<CicdMasteryAppProps> = ({ windowId }) => {
   const hydrateAll = useUserDataStore((s) => s.hydrateAll);
   const hydrateCicd = useCicdProgress((s) => s.hydrate);
   const goCicd = useCicdNav((s) => s.go);
-  const fontSize = useSettingsStore((s) => s.fontSize);
 
   const workbenchTheme = useWorkbenchStore((s) => s.workbenchTheme);
   const setSearchPaletteOpen = useWorkbenchStore((s) => s.setSearchPaletteOpen);
@@ -112,10 +110,7 @@ export const CicdMasteryApp: React.FC<CicdMasteryAppProps> = ({ windowId }) => {
       onClick={() => hideTermPopover(false)}
       className={cn(
         'pylearn-root dts-shell @container/app relative w-full h-full min-h-0 min-w-0 bg-[var(--dts-canvas)] text-[var(--dts-ink)] flex flex-col overflow-hidden transition-colors duration-200 select-text',
-        isLight ? 'pylearn-light dts-light' : 'pylearn-dark dts-dark',
-        fontSize === 'sm' && 'text-sm',
-        fontSize === 'base' && 'text-base',
-        fontSize === 'lg' && 'text-lg'
+        isLight ? 'pylearn-light dts-light' : 'pylearn-dark dts-dark'
       )}
     >
       <CicdHeader windowId={windowId} />

@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import { useStore } from '@sonth87/device-layout';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 import { renderHighlightedConfig } from '../configHighlighter';
 import type { DevOpsAccent, EditorLanguage } from '../types';
 import { cn } from '@/utils/cn';
@@ -86,6 +87,14 @@ export const ConfigCodeEditor = forwardRef<ConfigCodeEditorHandle, Props>(functi
   const hlRef = useRef<HTMLPreElement>(null);
   const gutRef = useRef<HTMLDivElement>(null);
   const isLight = useStore((s) => s.resolvedColorScheme) === 'light';
+  const textScale = useSettingsStore((s) => s.textScale ?? 1);
+  const editorFont = useMemo<React.CSSProperties>(
+    () => ({
+      ...FONT,
+      fontSize: Math.round(13.5 * textScale * 10) / 10,
+    }),
+    [textScale]
+  );
 
   const stepSize = 2; // YAML / Dockerfile / Shell dùng 2 dấu cách chuẩn
   const lineCount = useMemo(() => value.split('\n').length, [value]);
@@ -352,7 +361,7 @@ export const ConfigCodeEditor = forwardRef<ConfigCodeEditorHandle, Props>(functi
           ref={gutRef}
           aria-hidden="true"
           className="select-none overflow-hidden whitespace-pre border-r border-slate-800 bg-slate-900/60 py-3.5 pl-3 pr-2.5 text-right text-slate-600"
-          style={FONT}
+          style={editorFont}
         >
           {Array.from({ length: lineCount }, (_, i) => {
             const ln = i + 1;
@@ -368,7 +377,7 @@ export const ConfigCodeEditor = forwardRef<ConfigCodeEditorHandle, Props>(functi
             ref={hlRef}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-3.5 text-slate-200"
-            style={FONT}
+            style={editorFont}
           >
             {highlighted}
           </pre>
@@ -390,7 +399,7 @@ export const ConfigCodeEditor = forwardRef<ConfigCodeEditorHandle, Props>(functi
               'ide-code-textarea absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre border-0 bg-transparent p-3.5 text-transparent outline-none [-webkit-text-fill-color:transparent]',
               caretCls
             )}
-            style={FONT}
+            style={editorFont}
           />
         </div>
       </div>

@@ -49,7 +49,6 @@ export const PyMasteryApp: React.FC<PyMasteryAppProps> = ({ windowId }) => {
   const hydrateAll = useUserDataStore((s) => s.hydrateAll);
   const hydrateWp = useWpProgress((s) => s.hydrate);
   const goWp = useWpNav((s) => s.go);
-  const fontSize = useSettingsStore((s) => s.fontSize);
   const toggleJsTsComparison = useSettingsStore((s) => s.toggleJsTsComparison);
 
   const workbenchTheme = useWorkbenchStore((s) => s.workbenchTheme);
@@ -108,10 +107,7 @@ export const PyMasteryApp: React.FC<PyMasteryAppProps> = ({ windowId }) => {
       onClick={() => hideTermPopover(false)}
       className={cn(
         'pylearn-root dts-shell @container/app relative flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--dts-canvas)] text-[var(--dts-ink)] transition-colors duration-200 select-text',
-        isLight ? 'pylearn-light dts-light' : 'pylearn-dark dts-dark',
-        fontSize === 'sm' && 'text-sm',
-        fontSize === 'base' && 'text-base',
-        fontSize === 'lg' && 'text-lg'
+        isLight ? 'pylearn-light dts-light' : 'pylearn-dark dts-dark'
       )}
     >
       <Header windowId={windowId} />

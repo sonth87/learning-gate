@@ -133,7 +133,18 @@ html:has(.pylearn-root.dts-dark) #root {
   --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* Global text scale across all learning apps (controlled by Settings / Header Aa control) */
+  --text-xs: calc(0.75rem * var(--lg-text-scale, 1));
+  --text-sm: calc(0.875rem * var(--lg-text-scale, 1));
+  --text-base: calc(1rem * var(--lg-text-scale, 1));
+  --text-lg: calc(1.125rem * var(--lg-text-scale, 1));
+  --text-xl: calc(1.25rem * var(--lg-text-scale, 1));
+  --text-2xl: calc(1.5rem * var(--lg-text-scale, 1));
+  --text-3xl: calc(1.875rem * var(--lg-text-scale, 1));
+  --text-4xl: calc(2.25rem * var(--lg-text-scale, 1));
+
   font-family: var(--font-sans);
+  font-size: calc(1rem * var(--lg-text-scale, 1));
   line-height: 1.6;
 
   /* UI/UX Pro Max Design System Tokens (Dark Default) */
@@ -603,4 +614,37 @@ html:not(.dark) [data-os-theme="android"] .z-\[500\] > div[style*="height: 76px"
   .dts-anim-line {
     animation: none !important;
   }
+}
+
+/* ============================================================================
+ * GLOBAL TEXT SIZE SCALING FOR ARBITRARY PIXEL TEXT CLASSES INSIDE ALL APPS
+ * Activated only when user adjusts textScale away from 100% (data-text-scaled="true")
+ * ============================================================================ */
+html[data-text-scaled="true"] .pylearn-root .text-\[8\.5px\] { font-size: calc(8.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[9px\] { font-size: calc(9px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[9\.5px\] { font-size: calc(9.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[10px\] { font-size: calc(10px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[10\.5px\] { font-size: calc(10.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[11px\] { font-size: calc(11px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[11\.5px\] { font-size: calc(11.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[11\.75px\] { font-size: calc(11.75px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[12px\] { font-size: calc(12px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[12\.5px\] { font-size: calc(12.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[13px\] { font-size: calc(13px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[13\.5px\] { font-size: calc(13.5px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[14px\] { font-size: calc(14px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[15px\] { font-size: calc(15px * var(--lg-text-scale, 1)); }
+html[data-text-scaled="true"] .pylearn-root .text-\[17px\] { font-size: calc(17px * var(--lg-text-scale, 1)); }
+@container app (width >= 40rem) {
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[10px\] { font-size: calc(10px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[11px\] { font-size: calc(11px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[13px\] { font-size: calc(13px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[13\.5px\] { font-size: calc(13.5px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[15px\] { font-size: calc(15px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[17px\] { font-size: calc(17px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .sm\:text-\[22px\] { font-size: calc(22px * var(--lg-text-scale, 1)); }
+}
+@container app (width >= 64rem) {
+  html[data-text-scaled="true"] .pylearn-root .lg\:text-\[9\.5px\] { font-size: calc(9.5px * var(--lg-text-scale, 1)); }
+  html[data-text-scaled="true"] .pylearn-root .lg\:text-\[26px\] { font-size: calc(26px * var(--lg-text-scale, 1)); }
 }

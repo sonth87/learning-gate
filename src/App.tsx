@@ -3,7 +3,7 @@ import { DeviceLayout, useStore } from '@sonth87/device-layout';
 import { getLearningApps } from '@/apps/appRegistry';
 import { LearningGateGlyph, LearningGateLogo } from '@/components/common/AppLogos';
 import { useWorkbenchStore } from '@/stores/useWorkbenchStore';
-import { useSettingsStore, resolveWorkbenchTheme } from '@/stores/useSettingsStore';
+import { useSettingsStore, resolveWorkbenchTheme, clampTextScale } from '@/stores/useSettingsStore';
 import { useCloudSyncStore } from '@/stores/useCloudSyncStore';
 import { useCloudMenuBarExtras } from '@/components/common/MenuBarUserExtra';
 
@@ -39,6 +39,7 @@ export const App: React.FC = () => {
   const workbenchLang = useWorkbenchStore((s) => s.language);
   const learningApps = useMemo(() => getLearningApps(workbenchLang), [workbenchLang]);
   const settingsTheme = useSettingsStore((s) => s.theme);
+  const textScale = useSettingsStore((s) => s.textScale);
   const menuBarExtras = useCloudMenuBarExtras();
   const hasOpenWindow = useStore((s) =>
     Object.values(s.windows).some((w) => !w.isMinimized)
@@ -103,6 +104,17 @@ export const App: React.FC = () => {
     }
     meta.setAttribute('content', surfaceColor);
   }, [workbenchTheme, hasOpenWindow]);
+
+  // Apply global text scaling across all learning apps via CSS custom property on <html>.
+  useEffect(() => {
+    const clamped = clampTextScale(textScale ?? 1);
+    document.documentElement.style.setProperty('--lg-text-scale', String(clamped));
+    if (Math.abs(clamped - 1) > 0.001) {
+      document.documentElement.setAttribute('data-text-scaled', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-text-scaled');
+    }
+  }, [textScale]);
 
   // Keep workbenchTheme in sync with OS color scheme when Settings theme is 'system' (Auto).
   useEffect(() => {

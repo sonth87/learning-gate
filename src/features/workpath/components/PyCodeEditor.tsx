@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@sonth87/device-layout';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 import { renderHighlightedPython } from '@/utils/pythonHighlighter';
 import { getPythonCompletions, type CompletionItem } from '@/utils/pythonAutocompleter';
 import { cn } from '@/utils/cn';
@@ -51,6 +52,14 @@ export const PyCodeEditor = forwardRef<PyCodeEditorHandle, Props>(function PyCod
   const hlRef = useRef<HTMLPreElement>(null);
   const gutRef = useRef<HTMLDivElement>(null);
   const isLight = useStore((s) => s.resolvedColorScheme) === 'light';
+  const textScale = useSettingsStore((s) => s.textScale ?? 1);
+  const editorFont = useMemo<React.CSSProperties>(
+    () => ({
+      ...FONT,
+      fontSize: Math.round(13.5 * textScale * 10) / 10,
+    }),
+    [textScale]
+  );
   const [popup, setPopup] = useState<{ items: CompletionItem[]; sel: number; left: number; top: number; from: number } | null>(null);
 
   const lineCount = useMemo(() => value.split('\n').length, [value]);
@@ -329,7 +338,7 @@ export const PyCodeEditor = forwardRef<PyCodeEditorHandle, Props>(function PyCod
         ref={gutRef}
         aria-hidden="true"
         className="select-none overflow-hidden whitespace-pre border-r border-slate-800 bg-slate-900/60 py-3.5 pl-3 pr-2.5 text-right text-slate-600"
-        style={FONT}
+        style={editorFont}
       >
         {Array.from({ length: lineCount }, (_, i) => i + 1).join('\n')}
       </div>
@@ -338,7 +347,7 @@ export const PyCodeEditor = forwardRef<PyCodeEditorHandle, Props>(function PyCod
           ref={hlRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-3.5 text-slate-200"
-          style={FONT}
+          style={editorFont}
         >
           {highlighted}
         </pre>
@@ -365,7 +374,7 @@ export const PyCodeEditor = forwardRef<PyCodeEditorHandle, Props>(function PyCod
           onBlur={() => setTimeout(() => setPopup(null), 120)}
           onClick={() => setPopup(null)}
           className="ide-code-textarea absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre border-0 bg-transparent p-3.5 text-transparent caret-emerald-400 outline-none selection:bg-emerald-500/30 [-webkit-text-fill-color:transparent]"
-          style={FONT}
+          style={editorFont}
         />
         {popup && (
           <div

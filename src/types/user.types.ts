@@ -52,6 +52,7 @@ export interface UserSettings {
   highlightBuiltins: boolean;
   highlightConcepts: boolean;
   fontSize: 'sm' | 'base' | 'lg';
+  textScale?: number;
 }
 
 export interface FullBackupPayload {

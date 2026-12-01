@@ -166,6 +166,7 @@ function pickUserSettings(s: ReturnType<typeof useSettingsStore.getState>): User
     highlightBuiltins: s.highlightBuiltins,
     highlightConcepts: s.highlightConcepts,
     fontSize: s.fontSize,
+    textScale: s.textScale,
   };
 }
 

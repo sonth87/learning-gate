@@ -28,6 +28,7 @@ import { usePmpProgress } from '@/features/pmp-course/store';
 import { useSdProgress } from '@/features/sysdesign-course/store';
 import { backupService } from '@/db/backupService';
 import { FullBackupPayload } from '@/types/user.types';
+import { TextSizeSettingsRow } from '@/components/common/TextSizeControl';
 import { cn } from '@/utils/cn';
 
 export const SettingsModal: React.FC = () => {
@@ -74,6 +75,7 @@ export const SettingsModal: React.FC = () => {
       highlightBuiltins: settings.highlightBuiltins,
       highlightConcepts: settings.highlightConcepts,
       fontSize: settings.fontSize,
+      textScale: settings.textScale,
     });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -399,6 +401,9 @@ export const SettingsModal: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Global Text Size Row (Applies to all 6 learning apps + code editors) */}
+            <TextSizeSettingsRow lang={lang} />
 
             {/* JS/TS Comparison Mode Row - Identical to Header */}
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 sm:p-3.5">
