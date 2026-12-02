@@ -2583,7 +2583,7 @@ export const SdLabView: React.FC = () => {
       <div className="shrink-0 border-b border-[var(--dts-line-strong)] bg-[var(--dts-panel)] px-2.5 py-1.5 lg:px-3 lg:py-2">
         <div className="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
           {/* Row 1 on mobile: LabPicker + quick Grade button */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -my-0.5 lg:flex-wrap lg:overflow-visible">
             <LabPicker
               lang={lang}
               labs={LAB_CHALLENGES}
@@ -2672,7 +2672,7 @@ export const SdLabView: React.FC = () => {
           </div>
 
           {/* Load Profile + Play/Pause/Scrubber + Grade + Save Notes (single horizontal row on mobile) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap lg:gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -my-0.5 lg:flex-wrap lg:overflow-visible lg:gap-2">
             {/* Load Profile Control (Sandbox) — trong challenge: ẩn trên mobile nếu chỉ có 1 kịch bản cố định */}
             {activeChallenge && activeScenario ? (
               <div

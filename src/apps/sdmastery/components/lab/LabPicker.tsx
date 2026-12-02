@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, ChevronDown, Clock, FlaskConical, Sparkles } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import {
@@ -124,6 +133,15 @@ export interface LabPickerProps {
  * và lối vào Sandbox. Esc đóng (chặn ở pha capture để không thoát fullscreen), bấm ra ngoài đóng,
  * mũi tên lên/xuống di chuyển giữa các mục.
  */
+interface DropdownPos {
+  left: number;
+  top?: number;
+  bottom?: number;
+  width: number;
+  maxHeight: number;
+  isDark: boolean;
+}
+
 export const LabPicker: React.FC<LabPickerProps> = ({
   lang,
   labs,
@@ -133,9 +151,12 @@ export const LabPicker: React.FC<LabPickerProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<LevelFilter>(() => readFilter());
+  const [pos, setPos] = useState<DropdownPos | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const didInitialFocusRef = useRef(false);
   const panelId = useId();
 
   const active = labs.find((l) => l.id === activeId) ?? null;
@@ -154,6 +175,61 @@ export const LabPicker: React.FC<LabPickerProps> = ({
     if (restoreFocus) triggerRef.current?.focus();
   }, []);
 
+  const updatePos = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const gap = 6;
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const shell = rootRef.current?.closest('.dts-shell');
+    const shellRect = shell?.getBoundingClientRect();
+    const boundLeft =
+      shellRect && shellRect.width > 0 ? Math.max(margin, shellRect.left + margin) : margin;
+    const boundRight =
+      shellRect && shellRect.width > 0
+        ? Math.min(vw - margin, shellRect.right - margin)
+        : vw - margin;
+    const availWidth = Math.max(240, boundRight - boundLeft);
+    const width = Math.min(576, availWidth);
+    const left = Math.max(boundLeft, Math.min(rect.left, boundRight - width));
+    const spaceBelow = vh - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const openUp = spaceBelow < 240 && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(
+      Math.round(vh * 0.7),
+      640,
+      Math.max(180, openUp ? spaceAbove : spaceBelow)
+    );
+    const isDark = shell
+      ? shell.classList.contains('dts-dark')
+      : document.documentElement.classList.contains('dark');
+    setPos(
+      openUp
+        ? { left, bottom: Math.max(margin, vh - rect.top + gap), width, maxHeight, isDark }
+        : { left, top: Math.max(margin, rect.bottom + gap), width, maxHeight, isDark }
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    updatePos();
+    const onReposition = (e: Event) => {
+      if (e.type === 'scroll' && panelRef.current?.contains(e.target as Node)) return;
+      updatePos();
+    };
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [open, updatePos]);
+
   // Esc (capture + stopPropagation: không để Esc thoát fullscreen của app) & bấm ra ngoài
   useEffect(() => {
     if (!open) return;
@@ -166,7 +242,13 @@ export const LabPicker: React.FC<LabPickerProps> = ({
     };
     const onDown = (e: MouseEvent | TouchEvent) => {
       const t = e.target as Node | null;
-      if (t && rootRef.current && !rootRef.current.contains(t)) close(false);
+      if (
+        t &&
+        !rootRef.current?.contains(t) &&
+        !panelRef.current?.contains(t)
+      ) {
+        close(false);
+      }
     };
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('mousedown', onDown, true);
@@ -180,15 +262,20 @@ export const LabPicker: React.FC<LabPickerProps> = ({
 
   // Khi mở: đưa focus tới mục đang chọn (hoặc mục đầu tiên)
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      didInitialFocusRef.current = false;
+      return;
+    }
+    if (!pos || didInitialFocusRef.current) return;
     const root = listRef.current;
     if (!root) return;
+    didInitialFocusRef.current = true;
     const cur =
       root.querySelector<HTMLElement>('[data-lab-item][aria-current="true"]') ??
       root.querySelector<HTMLElement>('[data-lab-item]');
-    cur?.focus();
+    cur?.focus({ preventScroll: true });
     cur?.scrollIntoView?.({ block: 'nearest' });
-  }, [open]);
+  }, [open, pos]);
 
   const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
@@ -255,18 +342,30 @@ export const LabPicker: React.FC<LabPickerProps> = ({
         />
       </button>
 
-      {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label={t('Danh sách bài Lab', 'Lab challenges')}
-          className="absolute left-0 top-full z-[70] mt-1.5 flex max-h-[min(70vh,40rem)] w-[min(36rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl"
-          style={{
-            backgroundColor: 'var(--dts-panel-elevated)',
-            border: '2px solid var(--dts-border)',
-            boxShadow: '3px 4px 0 var(--dts-shadow-color)',
-          }}
-        >
+      {open &&
+        pos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={panelRef}
+            id={panelId}
+            role="dialog"
+            aria-label={t('Danh sách bài Lab', 'Lab challenges')}
+            className={cn(
+              'pylearn-root dts-shell fixed z-[9990] flex flex-col overflow-hidden rounded-2xl text-[var(--dts-ink)]',
+              pos.isDark ? 'pylearn-dark dts-dark dark' : 'pylearn-light dts-light'
+            )}
+            style={{
+              left: pos.left,
+              top: pos.top,
+              bottom: pos.bottom,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+              backgroundColor: 'var(--dts-panel-elevated)',
+              border: '2px solid var(--dts-border)',
+              boxShadow: '3px 4px 0 var(--dts-shadow-color)',
+            }}
+          >
           {/* Header + bộ lọc cấp độ */}
           <div className="shrink-0 border-b border-[var(--dts-line-strong)] px-3 pt-2.5 pb-2">
             <div className="flex items-center justify-between gap-2">
@@ -455,9 +554,10 @@ export const LabPicker: React.FC<LabPickerProps> = ({
                 </section>
               );
             })}
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
